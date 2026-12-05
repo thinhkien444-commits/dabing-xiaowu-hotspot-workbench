@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="zh-CN" data-preset="paper" data-density="comfortable" data-layout="columns" data-font="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>热点监控工作台 · 大冰的小屋</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #100f0e;
+  --glow: #211a12;
+  --panel: #171513;
+  --raised: #211e1a;
+  --line: #3a332a;
+  --ink: #f5f1e6;
+  --quiet: #b6ac99;
+  --accent: #ffca2b;
+  --accent-ink: #170f02;
+  --seal: #a33c2e;
+  --system: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --display: "Kaiti SC", STKaiti, KaiTi, "Songti SC", serif;
+  --pad: 15px;
+  --gap: 15px;
+}
+:root[data-preset="paper"] {
+  color-scheme: light;
+  --bg: #f3ede0;
+  --glow: #eadcc5;
+  --panel: #fffaf0;
+  --raised: #f6eddd;
+  --line: #e1d4bf;
+  --ink: #271d14;
+  --quiet: #6e5b47;
+  --accent: #855323;
+  --accent-ink: #fffaf0;
+  --seal: #9c392c;
+}
+:root[data-density="compact"] { --pad: 11px; --gap: 11px; }
+:root[data-font="system"] { --display: var(--system); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 64px; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse 110% 420px at 100% 0, var(--glow), var(--bg) 82%) no-repeat, var(--bg);
+  color: var(--ink);
+  font: 14px/1.56 var(--system);
+}
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+select, button, input { font: inherit; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent-text, var(--accent)); outline-offset: 4px; }
+.shell { width: min(calc(100% - 54px), 1152px); margin-inline: auto; }
+.top { border-bottom: 1px solid var(--line); }
+.top .shell, .brand, .top-tools, .date-tools, .section-head, .group-head, .row-title, .range-controls {
+  display: flex; align-items: center;
+}
+.top .shell { justify-content: space-between; gap: 12px; min-height: 72px; padding-block: 12px; }
+.brand { gap: 10px; }
+.brand-topic {
+  display: inline-block; margin-top: 3px; padding: 1px 8px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--raised);
+  color: var(--accent-text, var(--accent)); font-size: 12px; text-decoration: none;
+}
+.brand-topic:hover { border-color: currentColor; text-decoration: underline; }
+.brand h1 { font-size: 17px; font-weight: 700; white-space: nowrap; letter-spacing: .035em; }
+.brand-mark {
+  width: 34px; height: 34px; display: grid; place-items: center; flex: none;
+  background: var(--seal); color: #fff5dc; border-radius: 5px 7px 4px 6px;
+  font: 23px/1 "Kaiti SC", STKaiti, KaiTi, serif; transform: rotate(-5deg);
+  box-shadow: inset 0 0 0 3px var(--seal), inset 0 0 0 4px #fff9d999;
+}
+.top-tools, .date-tools { gap: 7px; flex-wrap: wrap; }
+.control {
+  min-height: 36px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.control:disabled { color: var(--quiet); opacity: .5; cursor: default; }
+.control:hover:not(:disabled) { border-color: var(--accent-text, var(--accent)); }
+.date-arrow { min-width: 36px; }
+.date-choice { min-width: 125px; }
+.appearance { position: relative; }
+.appearance summary { list-style: none; padding-inline: 10px; }
+.appearance summary::-webkit-details-marker { display: none; }
+.appearance[open] > summary { border-color: var(--accent-text, var(--accent)); }
+.appearance-panel {
+  position: absolute; z-index: 5; right: 0; top: calc(100% + 8px); min-width: 234px;
+  display: grid; gap: 9px; padding: 14px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--panel);
+  box-shadow: 0 8px 28px #0004;
+}
+.appearance-panel label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(118px, 1fr); gap: 8px; align-items: center; }
+.appearance-panel input { justify-self: stretch; width: 100%; }
+.appearance-actions { display: flex; gap: 7px; padding-top: 4px; }
+.appearance-feedback { color: var(--quiet); font-size: 11px; }
+.tabs-wrap { position: sticky; z-index: 2; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 433px; }
+.tab {
+  min-width: 0; min-height: 49px; padding: 5px 3px; border: 0; border-bottom: 2px solid transparent;
+  background: transparent; color: var(--quiet); font-weight: 650; cursor: pointer;
+  transition: color 160ms, border-color 160ms, background-color 160ms;
+}
+.tab small { margin-left: 7px; color: var(--quiet); font-size: 11px; font-weight: 400; }
+.tab[aria-selected="true"] { border-color: var(--accent); background: var(--raised); color: var(--accent-text, var(--accent)); }
+.tab:focus-visible { outline-offset: -4px; }
+.pane, .card { min-width: 0; animation: none; }
+.pane.appear { animation: enter 190ms ease-out; }
+@keyframes enter { from { opacity: .68; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.section-head { justify-content: space-between; align-items: flex-end; gap: 9px 18px; flex-wrap: wrap; padding: 26px 0 20px; }
+.section-head h2 {
+  position: relative; padding-bottom: 9px;
+  font: 650 clamp(34px, 4.5vw, 49px)/1.1 var(--display); letter-spacing: .055em;
+}
+.section-head h2::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 42px; height: 3px;
+  background: var(--accent); border-radius: 50% 3px 45% 2px; transform: rotate(-2deg);
+}
+.section-head .meta { text-align: right; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+.meta, .note { font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.note { margin: 10px 0; overflow-wrap: anywhere; }
+.empty { padding: 14px var(--pad); color: var(--quiet); font-size: 13px; }
+.music-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+:root[data-layout="stacked"] .music-grid { grid-template-columns: 1fr; }
+.group-head {
+  justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; padding: var(--pad);
+  border-bottom: 1px solid var(--line); background: var(--raised); border-radius: 8px 8px 0 0;
+}
+.group-head h3 { font-size: 16px; }
+.ranked, .topic-list, .video-list, .chart-tracks { list-style: none; padding: 0; }
+.ranked li, .topic-list li, .video-list li { padding: var(--pad); }
+.ranked li + li, .topic-list li + li, .video-list li + li, .chart-tracks li + li { border-top: 1px solid var(--line); }
+.row-title { justify-content: space-between; gap: 8px; align-items: flex-start; }
+.row-title > div { min-width: 0; }
+.row-title h4 { margin: 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.song-action {
+  flex: none; padding: 5px 7px; border: 1px solid var(--line); border-radius: 5px;
+  text-decoration: none; font-size: 11px; color: var(--ink);
+}
+.song-action.heard { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.ranks { color: var(--accent-text, var(--accent)); font-size: 11px; margin: 5px 0 3px; }
+.ranks a { color: inherit; text-decoration: none; }
+.ranks a:hover { text-decoration: underline; }
+.song-detail { color: var(--quiet); font-size: 12px; margin-block: 3px; }
+.playback { font-size: 11px; color: var(--quiet); }
+.playback.heard { color: var(--accent-text, var(--accent)); font-weight: 650; }
+.mobile-groups { display: none; }
+.chart-box { margin-top: 13px; }
+.chart-box > summary, .sources > summary { cursor: pointer; padding: 12px var(--pad); }
+.chart-box > summary span { margin-left: 6px; }
+.chart-content { padding: 0 var(--pad) var(--pad); }
+.range-controls { gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.range-controls > * { flex: 1 1 140px; min-width: 0; }
+.chart-caption { margin-top: 10px; }
+.chart-tracks { margin-top: 6px; max-height: 420px; overflow: auto; }
+.chart-tracks li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 6px 2px; }
+.chart-tracks li span:last-child { overflow-wrap: anywhere; }
+.chart-rank { color: var(--accent-text, var(--accent)); font-variant-numeric: tabular-nums; }
+.topic-list li, .video-list li {
+  display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px;
+}
+.topic-list li { align-items: center; }
+.topic-list li:first-child { border-left: 3px solid var(--accent); border-radius: 8px 8px 0 0; }
+.topic-name, .video-name { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.ext { text-decoration: none; }
+.ext:hover { color: var(--accent-text, var(--accent)); text-decoration: underline; }
+.ext::after { content: " ↗"; font-size: 12px; color: var(--accent-text, var(--accent)); }
+.topic-aside { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); column-gap: 18px; align-items: center; }
+.topic-aside .meta { overflow-wrap: anywhere; }
+.topic-count { font-size: 26px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.topic-count small { font-size: 11px; color: var(--quiet); font-weight: 400; }
+.topic-list li:first-child .topic-count { color: var(--accent-text, var(--accent)); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats div { padding-inline: 8px; min-width: 0; }
+.stats div + div { border-left: 1px solid var(--line); }
+.stats dt { color: var(--quiet); font-size: 11px; }
+.stats dd { font-size: clamp(14px, 2vw, 20px); line-height: 1.3; margin-top: 2px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats div:first-child dd { color: var(--accent-text, var(--accent)); }
+.video-status, .reason { margin-top: 4px; }
+.video-status[data-kind="new"] { color: var(--accent-text, var(--accent)); }
+.sources { margin: 22px 0 28px; background: transparent; }
+.source-body { padding: 1px var(--pad) var(--pad); }
+.source-links { padding-left: 19px; }
+.source-links a { color: var(--accent-text, var(--accent)); }
+#archive-empty { margin-top: 25px; }
+@media (max-width: 800px) {
+  .shell { width: calc(100% - 34px); }
+}
+@media (max-width: 650px) {
+  .shell { width: calc(100% - 26px); }
+  .top .shell { flex-wrap: wrap; gap: 8px; }
+  .brand h1 { font-size: 15px; }
+  .brand-mark { width: 29px; height: 29px; font-size: 20px; }
+  .date-arrow { min-width: 32px; }
+  .date-choice { min-width: 110px; }
+  .tabs { max-width: none; }
+  .section-head { padding: 20px 0 17px; }
+  .section-head .meta { text-align: left; }
+  .music-grid, .topic-list li, .video-list li { grid-template-columns: 1fr; }
+  .mobile-groups { display: flex; gap: 6px; margin-bottom: 10px; }
+  .mobile-groups a { flex: 1; border: 1px solid var(--line); padding: 7px 3px; text-align: center; border-radius: 5px; text-decoration: none; font-size: 12px; }
+  .topic-list li, .video-list li { gap: 8px; }
+  .topic-count { font-size: 21px; }
+  .stats { border-block: 1px solid var(--line); padding-block: 7px; }
+  .stats div { padding-inline: 5px; }
+  .stats div:first-child { padding-left: 0; }
+  .stats dd { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+.resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--gap);padding:var(--pad)}.resource-grid article,.pitch{border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:var(--pad)}.resource-grid small,.resource-links,.pitch a{color:var(--accent-text,var(--accent))}.resource-grid h3,.pitch h3{margin:4px 0}.resource-grid p,.pitch p{margin:5px 0}.pitch{margin:8px 0 16px}.pitch small{color:var(--quiet)}#research-library{margin:14px 0 6px}#research-library .note{padding:0 var(--pad) var(--pad)}
+:root[data-preset="paper"]{
+ --bg:#faf6eb;--glow:#faf6eb;--panel:#fffcf4;--raised:#f2efdf;--line:#c8cbb9;
+ --ink:#233c30;--quiet:#586456;--seal:#99472f;--display:"Songti SC","STSong","Noto Serif CJK SC",serif;
+}
+:root[data-font="system"]{--display:var(--system)}
+body{padding-bottom:36px}.top{border:0}.top .shell{padding:24px 0 18px;border-bottom:3px double var(--ink)}.brand{gap:16px}.brand h1{font:700 clamp(32px,4.2vw,60px)/1.14 var(--display);letter-spacing:-.035em}.brand-topic{margin-top:7px;border:0;padding:0;background:none;font-weight:650}.imprint{font-size:12px;letter-spacing:.18em;font-weight:650;color:var(--quiet);margin:0 0 6px}.imprint span{color:var(--seal);padding:0 3px}
+.brand-mark{height:56px;width:56px;transform:none;box-shadow:none;border-radius:50%;background:repeating-radial-gradient(circle,#344c3b 0 2px,#55664e 3px 4px);position:relative}
+.brand-mark:before,.brand-mark:after{content:"";position:absolute;border-radius:50%;width:19px;height:19px;background:#e9b779}.brand-mark:after{width:5px;height:5px;background:#334c3c}
+.tabs{max-width:none;gap:var(--gap)}.tab{font-size:15px;text-align:left;padding-inline:10px}.serial{font:650 12px/1 var(--system);color:var(--accent-text,var(--accent));margin-right:8px}.card,.pitch,.group-head{border-radius:2px}.group-head h3,.pitch h3,.question-title{font-family:var(--display)}.section-head{padding:22px 0 15px}.section-head h2{font-size:clamp(28px,3.5vw,40px)}.section-head h2::after{border-radius:0;height:2px}.pitch{margin:6px 0 14px}.section-head .meta{max-width:100%}
+#changes{margin-top:23px}.change-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding-bottom:8px;border-bottom:2px solid var(--ink)}#changes h2{font:700 24px/1.3 var(--display)}.change-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}.change-col{min-width:0;margin:12px 0;padding:0 16px}.change-col:first-child{padding-left:0}.change-col+.change-col{border-left:1px solid var(--line)}.change-col h3,.audience h3{font:700 18px/1.4 var(--display)}.change-col h3,.change-col details,.audience details{margin:6px 0}.change-col details>summary,.audience details>summary{cursor:pointer;color:var(--accent-text,var(--accent));font-size:13px}.evidence-list{padding-inline-start:18px;margin:7px 0;overflow-wrap:anywhere}.evidence-list li+li{margin-top:8px}.evidence-list small{display:block;color:var(--quiet);font-size:12px}.audience{margin:16px 0;padding:var(--pad);border-top:2px solid var(--ink)}.audience h4{font-size:15px;margin:8px 0 1px}.audience article+article{border-top:1px solid var(--line);margin-top:8px}.section-sub{font:600 11px/1.2 var(--system);color:var(--accent-text,var(--accent));letter-spacing:.10em}
+@media(min-width:840px){#music{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:var(--gap)}#music>*{grid-column:1/-1}#music:has(article.pitch)>section.pitch{grid-column:1}#music>article.pitch{grid-column:2}#music .mobile-groups{display:none}}
+@media(max-width:650px){.top .shell{display:block;padding:16px 0 10px}.top-tools{margin-top:12px;justify-content:space-between}.brand-mark{width:42px;height:42px}.brand{gap:10px}.tabs{gap:0;grid-template-columns:1fr 1.35fr 1fr}.tab{text-align:center;font-size:13px;padding:5px 1px}.tab small{display:block;margin:0;font-size:10px}.serial{margin-right:3px;font-size:10px}.change-grid{display:block}.change-col,.change-col:first-child{padding:7px 0;margin:0}.change-col+.change-col{border-left:none;border-top:1px solid var(--line)}.change-col h3{display:inline;margin-right:8px;font-size:15px}.change-col>p{display:inline;font-size:13px}.change-col details{margin:2px 0}#changes{margin-top:15px}.appearance-panel{right:0}}
+
+.tabs{grid-template-columns:repeat(4,minmax(max-content,1fr));column-gap:clamp(4px,1vw,14px)}
+.tab{display:flex;align-items:center;justify-content:flex-start;gap:7px;padding-inline:clamp(4px,1vw,10px);white-space:nowrap}
+.tab-label{display:inline-flex;align-items:baseline;gap:6px;line-height:1.4}.tab .serial,.tab small{margin:0}
+.show-weekly :is(#changes,#research-library,#sources,.date-tools){display:none!important}.weekly-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-top:16px}.weekly-card{padding:var(--pad);border-top:2px solid var(--ink)}.weekly-card h3{font:700 24px/1.5 var(--display)}.week-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0;padding:12px 0;border-block:1px solid var(--line)}.week-stats dd{font-size:20px;font-weight:650}.weekly-card summary{cursor:pointer;color:var(--accent-text,var(--accent))}.weekly-card .evidence-list{overflow-wrap:anywhere}@media(max-width:650px){.weekly-grid{grid-template-columns:1fr}.tabs{grid-template-columns:repeat(4,minmax(max-content,1fr));column-gap:0}.tab{flex-direction:column;justify-content:center;gap:1px;padding-inline:1px}.tab .serial{display:none}.show-weekly .top-tools{justify-content:flex-end}}
+.weekly-grid{grid-template-columns:minmax(0,1fr)}.review-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin:10px 0}.review-group{background:var(--raised);padding:12px}.review-group h4{margin:0 0 5px}.weekly-review{margin:16px 0}.weekly-review h3{font-size:21px}.week-stats{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:650px){.review-columns{grid-template-columns:1fr}.week-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}.brand-links{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px}.brand-links .brand-topic{margin:0}.brand-links #weekly-shortcut{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;min-height:30px;border-radius:4px;background:#284d3a;color:#fffaf0;font-size:13px;font-weight:650;text-decoration:none}.brand-links #weekly-shortcut:hover{text-decoration:underline;background:#193b2a}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="shell">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <p class="imprint">小屋音乐手记 <span>／</span> 选题日报</p><h1>热点监控工作台</h1>
+        <div class="brand-links"><a class="brand-topic" href="https://www.douyin.com/search/%23%E5%A4%A7%E5%86%B0%E7%9A%84%E5%B0%8F%E5%B1%8B" target="_blank" rel="noopener noreferrer" aria-label="在抖音搜索 #大冰的小屋（新窗口）" title="在抖音搜索这个标签">#大冰的小屋</a>
+          <a id="weekly-shortcut" href="#panel=accounts" aria-controls="accounts">我的账号周报 <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="top-tools">
+      <div class="date-tools" role="group" aria-label="日报归档">
+        <button class="control date-arrow" id="older" type="button" aria-label="上一份日报" title="上一份日报">‹</button>
+        <select class="control date-choice" aria-label="查看日报日期" id="date-choice"></select>
+        <button class="control date-arrow" id="newer" type="button" aria-label="下一份日报" title="下一份日报">›</button>
+      </div>
+      <details class="appearance">
+        <summary class="control">外观</summary>
+        <div class="appearance-panel">
+          <label>配色 <select class="control" id="theme-preset"><option value="xiaowu">墨黑</option><option value="paper">米白 · 松绿</option></select></label>
+          <label>强调色 <input class="control" aria-label="强调色" id="theme-accent" type="color"></label>
+          <label>留白 <select class="control" id="theme-density"><option value="comfortable">舒展</option><option value="compact">紧凑</option></select></label>
+          <label>音乐版式 <select class="control" id="theme-layout"><option value="columns">并排</option><option value="stacked">纵排</option></select></label>
+          <label>标题 <select class="control" id="theme-font"><option value="ink">书写风格</option><option value="system">系统字体</option></select></label>
+          <div class="appearance-actions"><button type="button" class="control" id="theme-reset">恢复默认</button><button type="button" class="control" id="theme-export">导出外观</button></div>
+          <p class="appearance-feedback" id="theme-feedback" aria-live="polite">导出后可以在别的电脑沿用。</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+<div class="tabs-wrap" id="navigation">
+  <nav class="shell" aria-label="日报板块">
+    <div class="tabs" role="tablist" aria-label="日报板块">
+      <button class="tab" id="tab-music" role="tab" aria-controls="music" type="button"><span class="tab-label"><b class="serial">01</b><span class="tab-title">热门音乐</span></span><small></small></button>
+      <button class="tab" id="tab-topics" role="tab" aria-controls="topics" type="button"><span class="tab-label"><b class="serial">02</b><span class="tab-title">热门话题和热梗</span></span><small></small></button>
+      <button class="tab" id="tab-video" role="tab" aria-controls="video" type="button"><span class="tab-label"><b class="serial">03</b><span class="tab-title">热门视频</span></span><small></small></button>
+      <button class="tab" id="tab-accounts" role="tab" aria-controls="accounts" type="button"><span class="tab-label"><b class="serial">04</b><span class="tab-title">账号周报</span></span><small>每周</small></button>
+    </div>
+  </nav>
+</div>
+<main class="shell">
+  <p id="archive-empty" class="card empty" hidden>还没有日报。运行 Skill 生成第一份日报后，这里会出现可切换的日期。</p>
+  <section id="changes" aria-labelledby="changes-heading" hidden></section>
+  <section id="music" class="pane" role="tabpanel" aria-labelledby="tab-music" tabindex="0"></section>
+  <section id="topics" class="pane" role="tabpanel" aria-labelledby="tab-topics" tabindex="0" hidden></section>
+  <section id="video" class="pane" role="tabpanel" aria-labelledby="tab-video" tabindex="0" hidden></section>
+  <section id="accounts" class="pane" role="tabpanel" aria-labelledby="tab-accounts" tabindex="0" hidden></section>
+  <details class="card sources" id="sources" hidden><summary>榜单与取数说明</summary><div class="source-body"></div></details>
+  <details id="research-library" class="card sources"><summary>音乐信息源 · 12 组 <span class="meta">　榜单、原帖与使用方法</span></summary><div class="resource-grid"><article><small>每天优先</small><h3>抖音原声页、同体量创作者和合拍原帖</h3><p>从一条相关作品点进所用音乐，另搜同一句歌词。留意不同作者最近在唱哪一句、有没有人留空让观众接唱。先建一小组同题材账号，记下各自平时的表现。</p><p class="meta">App 人工抽查；网页索引可找作品。页上人数常是累计或取整。没有两次读数就不写新增。</p><p class="resource-links"><a href="https://www.douyin.com/video/7714001055075876298" target="_blank" rel="noopener noreferrer">12 月 1 日合拍原帖</a> · <a href="https://www.douyin.com/video/7714675572358725002" target="_blank" rel="noopener noreferrer">12 月 2 日双曲标签作品</a></p></article><article><small>每天优先</small><h3>抖音热歌／飙升快照</h3><p>取本次换榜的新进曲和明确写出片段的版本。热歌榜用来看熟悉度，飙升榜帮助缩小试听范围。</p><p class="meta">星愿第三方公开快照。本次两榜页均标周更；早晚重复采集只算同一期。</p><p class="resource-links"><a href="https://xingyuan.beer/board/douyin/douyin-music-rise" target="_blank" rel="noopener noreferrer">抖音飙升榜</a> · <a href="https://xingyuan.beer/board/douyin/douyin-music-hot" target="_blank" rel="noopener noreferrer">抖音热歌榜</a></p></article><article><small>每天优先</small><h3>QQ 音乐、网易云音乐飙升榜</h3><p>找听歌侧突然回来的老歌、新歌，以及原唱以外的具体版本。叠加抖音原帖，更适合挑翻唱、乐器或编曲题。</p><p class="meta">QQ 本次使用第三方快照；网易云可看官方榜。两榜名次不相加，同歌手一次多首上榜时核查是否有发片或活动。</p><p class="resource-links"><a href="https://xingyuan.beer/board/qq/qq-rise" target="_blank" rel="noopener noreferrer">QQ 飙升榜快照</a> · <a href="https://music.163.com/discover/toplist?id=19723756" target="_blank" rel="noopener noreferrer">网易云官方飙升榜</a></p></article><article><small>每天优先</small><h3>Shazam 中国区 Top 200</h3><p>看听众听到后主动识别哪首歌。用它找“原来这段是这首歌”、前奏还原、旧歌重听。</p><p class="meta">官方公开页有曲目和 CSV 入口。站内样本，无法得知识别发生在电影、线下还是短视频。</p><p class="resource-links"><a href="https://www.shazam.com/charts/top-200/china" target="_blank" rel="noopener noreferrer">Shazam 中国榜</a> · <a href="https://artists.apple.com/support/1109-shazam-in-apple-music-for-artists" target="_blank" rel="noopener noreferrer">Apple 指标说明</a></p></article><article><small>按题材看</small><h3>B 站全站音乐榜、二创榜</h3><p>点入二创作品，看同一首歌被改成了什么。对照改词、合奏、编曲、ACG 几种方向，尤其适合做一首歌的两个版本。</p><p class="meta">官方动态网页；搜索索引能确认榜单栏目，本次未核当期完整作品与互动。</p><p class="resource-links"><a href="https://www.bilibili.com/v/popular/music" target="_blank" rel="noopener noreferrer">B 站全站音乐榜</a></p></article><article><small>按题材看</small><h3>小红书站内搜索</h3><p>逐一搜“歌名＋怎么唱／吉他谱／女生调／婚礼”。看近期不同笔记下是否有人提同一个具体问题，把提问改写成教程题目。</p><p class="meta">App 人工查原帖。本次未核到可复现的公开全站音乐榜。单条笔记的收藏数不能代表全站需求。</p><p class="resource-links"><a href="https://www.xiaohongshu.com/explore" target="_blank" rel="noopener noreferrer">小红书</a></p></article><article><small>按题材看</small><h3>快手同曲作品、飞瓜快手热门音乐</h3><p>适合口语化改编、方言演唱、直播间唱段。用热门音乐索引找作品，再去原作者主页比较平时的互动。</p><p class="meta">飞瓜是第三方；公开帮助页说明支持按背景音乐找视频，具体数据取决于账号权限。本次未购会员。</p><p class="resource-links"><a href="https://ks.feigua.cn/help/detail/1101/9.html" target="_blank" rel="noopener noreferrer">飞瓜功能说明</a></p></article><article><small>按题材看</small><h3>汽水热歌／新歌、腾讯音乐由你榜</h3><p>汽水用来核从短片段到发行版的歌手与曲名。由你榜适合华语周盘点和解释一首歌的受众面。</p><p class="meta">汽水此处为星愿快照。由你榜综合听歌数据，浪潮榜由专业人士评审。不能把奖项、乐评和短视频用量混算。</p><p class="resource-links"><a href="https://xingyuan.beer/board/qishui/qishui-hot" target="_blank" rel="noopener noreferrer">汽水热歌</a> · <a href="https://xingyuan.beer/board/qishui/qishui-new" target="_blank" rel="noopener noreferrer">汽水新歌</a> · <a href="https://chart.tencentmusic.com/uni-chart" target="_blank" rel="noopener noreferrer">腾讯音乐由你榜</a></p></article><article><small>海外补充</small><h3>YouTube Shorts 歌曲日榜</h3><p>先选受众邻近的地区，例如台湾或香港，再与日本、韩国或全球对照。按使用该歌创作的 Shorts 数排名，适合找可移植的节奏和表演方式。</p><p class="meta">官方给出日榜、周榜及口径。先在国内搜同一段确认受众及版本；榜位不能当国内使用数。</p><p class="resource-links"><a href="https://charts.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube Charts</a> · <a href="https://support.google.com/youtube/answer/9014376" target="_blank" rel="noopener noreferrer">YouTube 榜单规则</a></p></article><article><small>海外补充</small><h3>Spotify 地区榜、Local Pulse</h3><p>给挖歌、海外音乐介绍提供地域线索。Local Pulse 看一座城市相对其他地方格外偏爱什么。</p><p class="meta">Spotify 官方说明可核口径；日榜有发布延迟，城市榜网页版查看。</p><p class="resource-links"><a href="https://charts.spotify.com/" target="_blank" rel="noopener noreferrer">Spotify Charts</a> · <a href="https://support.spotify.com/us/artists/article/understanding-spotify-charts/" target="_blank" rel="noopener noreferrer">官方规则</a></p></article><article><small>海外补充</small><h3>CapCut 音乐模板、Instagram Reels 音频</h3><p>卡点剪辑、音乐变装、乐器进场各有不同做法。看模板里哪里切镜、哪一拍适合真人接手，用自己的素材做变化。</p><p class="meta">CapCut 为官方模板页；模板使用只代表那个模板。Meta 有热门音频功能说明，当前账号及地区是否可见需 App 确认。</p><p class="resource-links"><a href="https://www.capcut.com/explore/beat-sync-templates" target="_blank" rel="noopener noreferrer">CapCut 卡点模板</a> · <a href="https://about.fb.com/news/2023/04/instagram-reels-trending-audio-and-gifts-updates/" target="_blank" rel="noopener noreferrer">Meta 功能说明</a></p></article><article><small>有条件再用</small><h3>TikTok Creative Center、TikTok for Artists</h3><p>有 TikTok 账号可从原声及代表作找海外玩法；自己发布原创音乐后再考虑艺人数据。</p><p class="meta">旧热门歌曲链接本次跳转到 Trends，公开页未显示歌曲榜，不列入每日固定来源。艺人后台需要对应账号。</p><p class="resource-links"><a href="https://ads.tiktok.com/creative/creativeCenter/trends" target="_blank" rel="noopener noreferrer">当前 Trends 入口</a> · <a href="https://artists.tiktok.com/" target="_blank" rel="noopener noreferrer">TikTok for Artists</a></p></article></div><p class="note"><a href="./热门音乐信息源调研_2026-12-05.html">阅读完整调研手册</a></p></details>
+</main>
+<template id="yezi-douyin-card"><details><summary>打开小屋叶子的抖音码</summary><img alt="小屋叶子的个人抖音码，使用抖音扫一扫可打开账号" style="max-width:100%;height:auto;margin-top:8px" width="216" src="data:image/jpeg;base64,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/j74iXulaRcEg6bop+w2+0n7pERDMB/tE1m5pAf6Yf7aX/BXv9gj9hDS55Pjf46s21eNSU0fTXF3fyH+75UZO3nruIxX8cv7ef8AwdzfHr4pWOoeA/2JvDieA9NnDRDWr8rc6mVz96NP9VCSP94jtg1/HPqeraprN6+o6xcy3dxIctLM7SOx9SzEms6snNvYD0n4p/F/4ofG3xbdePPi1r174i1i9cyTXV/M80jMTk8uTj8K82oorEAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/U/h3ooorzwCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAFyR0qSOaWJ/MiYqw7qcH9KiooA7zQvil8SvC8y3HhvxBqVg6Hg291LHj/vlq+p/BX/BSz9vr4d232PwZ8XfFNjDwNiajMR+rGvhyindgfqho3/BbL/gqVoRBsfjR4iOP+elwX/9CzXWXn/BeP8A4Kv3tuLab4y62FAx8rqp/MAGvyDoquZgfphqv/BY3/gpzrLFrz41eJxnr5d66f8AoJFfNPjv9s39rH4lyvL48+I/iLVGk+8Z9QnbPfpvxXzLRU3YG5qXibxHrDmTV7+5umPUzSu5P/fRNYgJHTikopAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQB//1f4d6KKK88AooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKs2FlfarerpulQS3dy/wB2GBGkkP0VAT+lAFaitbWdA8QeHJFh8R6fdac7nCrdQSQkn0HmKtZNABRRXuP7OP7OPxi/az+MGl/AX4CaQ2u+KtaExs7JZEiMggjaWT53IUbUUnk9qYHh1FdN408H+Ifh94v1TwH4ttzaarot3NY3kBIby57dzHImRkHaykZFczQAUV+gvgz/AIJQ/wDBSr4i+ENL8f8AgT4I+K9V0TW7SG/sL23st0NxbXCCSKWNtwyjowZT3Brpf+HN3/BVT/ogXjH/AMAP/sqrlYH5q0V9ofGz/gnP+3d+zb4An+Knx8+E/iPwl4btZYoJtS1K18q3SSdxHErNuPLuQq+5r5W0fwP448RWh1Dw7oeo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"></details></template>
+<script type="application/json" id="account-weeks">{"accounts":{"yezi":{"name":"小屋叶子","handle":"leaf0401","profile":""}},"weeks":[{"start":"2026-11-23","end":"2026-11-29","accounts":{"yezi":{"coverage":"complete","posts":[{"url":"https://www.douyin.com/note/7713203920928480229","title":"“纵然我的相思有千千万万种”\n很久以前我就觉得这首歌是好听的，今天被点歌了，看来大家都被画地为牢了。#大冰的小屋 #许飞","published_at":"2026-11-28T20:50:34+08:00","likes":60,"comments":9,"views":null,"checked_at":"2026-12-06T01:33:58+08:00"},{"url":"https://www.douyin.com/video/7712829099999450875","title":"爱你所爱的人间#如愿翻唱 #大冰的小屋 #贵阳青云市集","published_at":"2026-11-27T20:36:04+08:00","likes":23,"comments":1,"views":null,"checked_at":"2026-12-06T01:33:58+08:00"}],"note":"抖音开放平台授权作品列表。已核对时间范围并读完分页。","checked_at":"2026-12-06T01:33:58+08:00"}}}]}</script>
+<script type="application/json" id="workbench-data">{"reports":[{"date":"2026-12-05","updated_at":"2026-12-05T20:44:29+08:00","music":{"groups":{"multi":[{"title":"一眼万年","artist":"林俊杰","url":"https://y.qq.com/n/ryqq/songDetail/000yg6pd41Ysc5","action":"曲目页","summary":"林俊杰演唱版。QQ 榜从上午第 3 到晚间第 16，识曲榜仍能找到同版本。可与《我还想她》一起做双歌接唱。","playback":"unchecked","ranks":[{"label":"Shazam 中国","rank":15,"url":"https://www.shazam.com/charts/top-200/china"},{"label":"QQ 飙升·晚","rank":16,"url":"https://xingyuan.beer/board/qq/qq-rise"},{"label":"QQ 飙升·早","rank":3,"url":"https://xingyuan.beer/board/qq/qq-rise"}]},{"title":"天龙八部之宿敌","artist":"许嵩","ranks":[{"label":"汽水热歌","rank":1,"url":"https://xingyuan.beer/board/qishui/qishui-hot"},{"label":"QQ 抖音热歌","rank":5,"url":"https://y.qq.com/n/ryqq_v2/toplist/60"},{"label":"网易云热歌","rank":5,"url":"https://xingyuan.beer/board/netease/netease-hot"},{"label":"Shazam 中国","rank":18,"url":"https://www.shazam.com/charts/top-200/china"}],"summary":"在汽水、网易云、QQ 的听歌相关榜单和 Shazam 识曲榜均有记录。适合做前奏辨歌。","url":"https://music.douyin.com/qishui/share/track?track_id=6849381964508596226","playback":"unchecked","action":"曲目页"},{"title":"声音的隐喻","artist":"徐佳莹","ranks":[{"label":"QQ 飙升·晚","rank":1,"url":"https://xingyuan.beer/board/qq/qq-rise"},{"label":"网易云飙升","rank":2,"url":"https://xingyuan.beer/board/netease/netease-rise"},{"label":"网易云新歌","rank":7,"url":"https://xingyuan.beer/board/netease/netease-new"},{"label":"网易云热歌","rank":64,"url":"https://xingyuan.beer/board/netease/netease-hot"}],"summary":"晚间 QQ 飙升榜第 1、网易云飙升榜第 2。可与同一歌手的其他上榜作品对照选曲。","url":"https://music.163.com/song?id=3468651010","playback":"unchecked","action":"曲目页"}],"rising":[{"title":"我还想她","artist":"林俊杰","url":"https://y.qq.com/n/ryqq/songDetail/003gUMnj3mMwLZ","action":"曲目页","summary":"上午相对上一期从第 52 升到第 5，晚间回到第 45。近期有双曲标签合拍，保留作接唱参考。","playback":"unchecked","ranks":[{"label":"QQ 飙升·晚","rank":45,"url":"https://xingyuan.beer/board/qq/qq-rise"},{"label":"QQ 飙升·早","rank":5,"url":"https://xingyuan.beer/board/qq/qq-rise"}]},{"title":"喂养回忆（剪辑版）","artist":"井迪","ranks":[{"label":"抖音热歌","rank":2,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"本期新进抖音热歌榜第 2。跟进时先比对井迪剪辑版和自己准备演唱的段落。","url":"https://www.douyin.com/music/7711745520856221714","playback":"unchecked","action":"原声页"},{"title":"谁会问我累不累（剪辑版5）","artist":"于洋","ranks":[{"label":"抖音飙升","rank":1,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"summary":"榜单所列为于洋剪辑版 5。周榜六次采集未换位，暂列观察。","url":"https://www.douyin.com/music/7451592644307470377","playback":"unchecked","action":"原声页"}],"bgm":[{"title":"Peach","artist":"Submerge沦陷","ranks":[{"label":"抖音热歌","rank":1,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"url":"https://www.douyin.com/music/7613266934335408171","action":"原声页","summary":"抖音周榜第 1，适合对照当周热门原声。上榜时间与新发作品时间需分开看。","playback":"unchecked"},{"title":"Starlight (氛围纯享版)","artist":"BlastW","ranks":[{"label":"抖音热歌","rank":3,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"榜单明确标注氛围纯享版。选作配乐前，可从原声页核对适合的进场位置。","url":"https://www.douyin.com/music/7611367330401699891","playback":"unchecked","action":"原声页"}]},"charts":[{"name":"抖音热歌榜","url":"https://xingyuan.beer/board/douyin/douyin-music-hot","captured_at":"2026-12-05T20:35:05+08:00","released_at":"2026-12-04","tracks":[{"rank":1,"title":"Peach","artists":["Submerge沦陷"]},{"rank":2,"title":"喂养回忆（剪辑版）","artists":["井迪"]},{"rank":3,"title":"Starlight (氛围纯享版)","artists":["BlastW"]},{"rank":4,"title":"ICEMAN X Timeless（5757E Remix）（剪辑版）","artists":["5757E"]},{"rank":5,"title":"失眠了","artists":["吴琳珂Moske"]},{"rank":6,"title":"幻昼3.0 (纯音版)","artists":["昨夜梦醒"]},{"rank":7,"title":"如果我一颗心被你俘虏","artists":["好久不见"]},{"rank":8,"title":"我和你要去闻闻新鲜的春天","artists":["梦翎"]},{"rank":9,"title":"马年进行曲","artists":["行走的荷尔蒙"]},{"rank":10,"title":"City In Slow time","artists":["Prologue"]},{"rank":11,"title":"来不及爱你-降速版","artists":["h3R3"]},{"rank":12,"title":"传奇(Remix)","artists":["DJ不眠星"]},{"rank":13,"title":"咏春 (氛围版)（Cover 七朵组合）","artists":["图钉姐"]},{"rank":14,"title":"心绪(我想要的只是你在我身边)","artists":["宇宙草"]},{"rank":15,"title":"You And Me","artists":["Jamvana/ZEKEN"]},{"rank":16,"title":"花间","artists":["演奏"]},{"rank":17,"title":"别辜负眼前季节 (咏春DJ)","artists":["阿兰"]},{"rank":18,"title":"ditto(氛围感)","artists":["@天子"]},{"rank":19,"title":"拿下拿下（Cover 王者阿水 \u0026 阿水）（剪辑版）","artists":["长顺"]},{"rank":20,"title":"Someone In The Crowd(纯音乐)","artists":["BlastW"]},{"rank":21,"title":"春风吹","artists":["方大同"]},{"rank":22,"title":"你不必是一朵花（剪辑版）","artists":["J.H.H"]},{"rank":23,"title":"几分之几（氛围r\u0026b）（Cover 卢广仲）（剪辑版）","artists":["PPR"]},{"rank":24,"title":"你说我们星座不相配 (Remix)","artists":["Levn Music"]},{"rank":25,"title":"读心术（束一个马尾束起所有伤悲）","artists":["卓文萱"]},{"rank":26,"title":"爱要拐几个弯才来","artists":["王齐语"]},{"rank":27,"title":"也不是谁的错","artists":["新海鹅乐队"]},{"rank":28,"title":"here with me (Tove Ball Remix)","artists":["Tove Ball"]},{"rank":29,"title":"光头强小曲 (DJ版)","artists":["Fkll"]},{"rank":30,"title":"假心话","artists":["M3mo"]},{"rank":31,"title":"只愿与你长相守","artists":["空白格"]},{"rank":32,"title":"你很哇塞(女神节版)","artists":["夏梓薰"]},{"rank":33,"title":"Scared 2 be lonely beat（当真爱降临）（剪辑版）","artists":["Yn1jasper"]},{"rank":34,"title":"幸福降临（剪辑版）","artists":["刘星宇"]},{"rank":35,"title":"想看你笑想和你闹","artists":["熊志朝"]},{"rank":36,"title":"天下第一好","artists":["李小眼"]},{"rank":37,"title":"第一天（R\u0026B律动版）（Cover 孙燕姿）（剪辑版）","artists":["时弦Sienn"]},{"rank":38,"title":"Memories","artists":["VodKe/Klinn"]},{"rank":39,"title":"比比拉布 我的刀盾","artists":["阿吉野马"]},{"rank":40,"title":"一切都在变好（生命力BGM）","artists":["Martins Garix"]},{"rank":41,"title":"删照片 (你删了我的照片 也删了我的微信)","artists":["李承翰（C$H）/ ND姜兆轩"]},{"rank":42,"title":"Heroes 3","artists":["VZEUS"]},{"rank":43,"title":"左转灯 (1000 Times+1)","artists":["派偉俊/mac ova sea"]},{"rank":44,"title":"你知道天空有多藍","artists":["椅子樂團"]},{"rank":45,"title":"鼠牛功夫高","artists":["DJ小念"]},{"rank":46,"title":"太聪明R\u0026B版（剪辑版）","artists":["Dave"]},{"rank":47,"title":"ぎのようなときめき（兔子般的心动） 変速 ver.（剪辑版）","artists":["鱼饼吃橘子"]},{"rank":48,"title":"他只是经过","artists":["h3R3/高旭"]},{"rank":49,"title":"雨过后的风景（某年某月某个星期几）","artists":["dizzydizzo蔡诗芸"]},{"rank":50,"title":"咏春（副歌）","artists":["梨香JZH \u0026 口古口古"]},{"rank":51,"title":"雨日思绪（雨の日の想い）（剪辑版2）","artists":["鱼饼吃橘子"]},{"rank":52,"title":"我欲成冰再也无退路（剪辑版）","artists":["迷雾里的幻境"]},{"rank":53,"title":"4 AM Humming","artists":["WI:ZY"]},{"rank":54,"title":"够爱 (R\u0026B版)（Cover 东城卫）（剪辑版）","artists":["大头钉"]},{"rank":55,"title":"远去的列车","artists":["四熹丸子"]},{"rank":56,"title":"无尽幸福","artists":["凌晨一点的莱茵猫 \u0026 二乘"]},{"rank":57,"title":"りんごなんてつまらなくないもん！（苹果才不无聊呢！）","artists":["鱼饼吃橘子"]},{"rank":58,"title":"我就爱这乱七八糟的生活","artists":["2menG"]},{"rank":59,"title":"Autumn Leaf","artists":["RePlus (リプラス)"]}]},{"name":"抖音音乐飙升榜","url":"https://xingyuan.beer/board/douyin/douyin-music-rise","captured_at":"2026-12-05T20:35:05+08:00","released_at":"2026-12-04","tracks":[{"rank":1,"title":"谁会问我累不累（剪辑版5）","artists":["于洋"]},{"rank":2,"title":"Falling again （剪辑版）","artists":["Lunak"]},{"rank":3,"title":"加绒摇","artists":["罗一刻"]},{"rank":4,"title":"妹似青山一枝梅（剪辑版2）","artists":["小田儿"]},{"rank":5,"title":"九万字（我爱你苍凉双眼留有余温）","artists":["张靓颖"]},{"rank":6,"title":"Echo of You（剪辑版）","artists":["蓝爵醺调"]},{"rank":7,"title":"笑一笑没烦恼（副歌）","artists":["小琢"]},{"rank":8,"title":"亲爱的你啊（徐远书剪辑版）","artists":["徐远书"]},{"rank":9,"title":"对自己好点吧（剪辑版2）","artists":["导航哥"]},{"rank":10,"title":"想自由(人和人的沟通)_王安宇版","artists":["王安宇"]},{"rank":11,"title":"爱河（如果晚霞绕过火车）","artists":["ZaZaZsu"]},{"rank":12,"title":"带你看看花花草草（剪辑版）","artists":["罗美丽"]},{"rank":13,"title":"Deadman","artists":["蔡徐坤"]},{"rank":14,"title":"大山深处风景美（DJ版）（主歌）","artists":["晓晓"]},{"rank":15,"title":"Got lt 5 (PHONK终章)","artists":["MKMS"]},{"rank":16,"title":"健康永远是第一（Live合唱版）（副歌）","artists":["姜雨涵"]},{"rank":17,"title":"You Make Me Smile（主歌）","artists":["A.I.微雨"]},{"rank":18,"title":"Chrome Reflections","artists":["Slip n' Sly"]},{"rank":19,"title":"蹦蹦跳跳(跟我一起蹦蹦跳跳)","artists":["李昕融/付佳钰"]},{"rank":20,"title":"空荡的酒杯（丫蛋版）","artists":["丫蛋"]},{"rank":21,"title":"月亮照山川（DJ默涵片段）","artists":["窝窝"]},{"rank":22,"title":"sweetie girl","artists":["Luv8z"]},{"rank":23,"title":"卡农 in Love（片段）","artists":["蔡佩轩"]},{"rank":24,"title":"小手拉大手（神兔小P版）（剪辑版）","artists":["神兔小P"]},{"rank":25,"title":"第一天(清新版)","artists":["猪猪"]},{"rank":26,"title":"Strawberry Cream （剪辑版）","artists":["Lunak"]},{"rank":27,"title":"想自由(为将来的难测)_王安宇版","artists":["王安宇"]},{"rank":28,"title":"负心的你","artists":["柳欢欢"]},{"rank":29,"title":"向前冲吧（向前出发）","artists":["蒋敦豪"]},{"rank":30,"title":"九万字（剪辑版）","artists":["张靓颖 刘宇宁"]},{"rank":31,"title":"好想见你一面1.2x","artists":["宁治国"]},{"rank":32,"title":"Minimal love（剪辑版）","artists":["陈言知"]},{"rank":33,"title":"Hours（氛围版）","artists":["DLSS"]},{"rank":34,"title":"心情好比什么都好（DJ梦东版）（副歌2）","artists":["小琢"]},{"rank":35,"title":"零距离的思念（剪辑版）","artists":["TINY7"]},{"rank":36,"title":"预报失灵（甜舞版）","artists":["蒋孜怡"]},{"rank":37,"title":"Kiss Kiss 莎莎（1.2剪辑版）","artists":["ANGELA"]},{"rank":38,"title":"你如少年拉满弓（副歌）","artists":["鱼精"]},{"rank":39,"title":"深深（DJ版副歌）","artists":["阿梨粤"]},{"rank":40,"title":"尝过人世七分苦（热播版）","artists":["质变"]},{"rank":41,"title":"Run","artists":["CAISEN"]},{"rank":42,"title":"大山（剪辑版）","artists":["王睿卓"]},{"rank":43,"title":"城北的花（架子鼓版）","artists":["王宇宙Leto/乔浚丞"]},{"rank":44,"title":"100%晴天（百分百晴天）（剪辑版）","artists":["DOS BeatSpace"]},{"rank":45,"title":"FATAL IT","artists":["Jamvana"]},{"rank":46,"title":"亲爱的你啊（架子鼓版）","artists":["任素汐"]},{"rank":47,"title":"吹吹风（片段）","artists":["鹿晗"]},{"rank":48,"title":"笛韵山谷（国风纯音乐）（剪辑版4）","artists":["刘宗胜"]},{"rank":49,"title":"一花一草一风景","artists":["罗美丽"]},{"rank":50,"title":"风铃","artists":["Wwk"]},{"rank":51,"title":"姬芽摇","artists":["罗一刻"]},{"rank":52,"title":"Turbo（PHONK)（剪辑版）","artists":["Tamboss"]},{"rank":53,"title":"那些喊给天空的（氛围版）","artists":["黄子弘凡"]},{"rank":54,"title":"Deadman（剪辑版1）","artists":["蔡徐坤"]},{"rank":55,"title":"累了就抱抱自己 （剪辑版）","artists":["善善²²³"]},{"rank":56,"title":"好好把生活享受（主歌）","artists":["小琢"]},{"rank":57,"title":"西厢寻他（0.8x）片段","artists":["slow_77"]},{"rank":58,"title":"我的菜园生活(Dj翊轩版)","artists":["金莎莎"]},{"rank":59,"title":"海浪、海鸥与你","artists":["AnRain安林"]},{"rank":60,"title":"Used To（剪辑版）","artists":["Ray Saetta"]},{"rank":61,"title":"恋夏（副歌）","artists":["雪球"]},{"rank":62,"title":"我的菜园生活(Dj翊轩版)（副歌）","artists":["金莎莎"]},{"rank":63,"title":"我想出去转一圈（剪辑版2）","artists":["伊然 \u0026 晓东"]},{"rank":64,"title":"在这首歌里陷入爱河","artists":["Newave.7"]},{"rank":65,"title":"千万次想象（若能再相爱一场）","artists":["张杰"]},{"rank":66,"title":"又活了一天（花花正式DJ版）","artists":["庄东茹（豆芽鱼）"]},{"rank":67,"title":"Black（剪辑版）","artists":["E27XG_"]},{"rank":68,"title":"淡水悠悠（剪辑版）","artists":["IngsY"]},{"rank":69,"title":"Fall In Love At Dusk（Inst.)（剪辑版）","artists":["灵魂配乐师"]},{"rank":70,"title":"我站在烈烈风中","artists":["M爷"]}]},{"name":"汽水热歌榜","url":"https://xingyuan.beer/board/qishui/qishui-hot","captured_at":"2026-12-05T20:35:05+08:00","released_at":"2026-12-03T16:00:00+08:00","tracks":[{"rank":1,"title":"天龙八部之宿敌","artists":["许嵩"]},{"rank":2,"title":"慌啥子嘛（赵本山版）（网剧《走马上任》推广曲）","artists":["赵本山"]},{"rank":3,"title":"Call your name","artists":["小米儿"]},{"rank":4,"title":"我好像在哪见过你","artists":["薛之谦"]},{"rank":5,"title":"演员","artists":["薛之谦"]},{"rank":6,"title":"我不难过","artists":["孙燕姿"]},{"rank":7,"title":"慢冷","artists":["李荣浩"]},{"rank":8,"title":"红色高跟鞋","artists":["蔡健雅"]},{"rank":9,"title":"时过境迁","artists":["苏艺馨Chency"]},{"rank":10,"title":"茉茉","artists":["Nzwin黄跃成"]},{"rank":11,"title":"偏爱","artists":["张芸京"]},{"rank":12,"title":"哪里都是你","artists":["队长"]},{"rank":13,"title":"心墙","artists":["郭静"]},{"rank":14,"title":"Always Online","artists":["林俊杰"]},{"rank":15,"title":"我怀念的","artists":["孙燕姿"]},{"rank":16,"title":"你不该权衡利弊","artists":["Popsicle"]},{"rank":17,"title":"雪下的时候","artists":["乔佳旭"]},{"rank":18,"title":"恋人","artists":["李荣浩"]},{"rank":19,"title":"연애의 조건 (Love Options)","artists":["BESTie"]},{"rank":20,"title":"小半","artists":["陈粒"]},{"rank":21,"title":"我好想你","artists":["苏打绿"]},{"rank":22,"title":"可不可以","artists":["张紫豪"]},{"rank":23,"title":"雨过后的风景","artists":["Dizzy Dizzo (蔡诗芸)"]},{"rank":24,"title":"天外来物","artists":["薛之谦"]},{"rank":25,"title":"遗失的心跳","artists":["萧亚轩"]},{"rank":26,"title":"情歌","artists":["梁静茹"]},{"rank":27,"title":"失眠","artists":["Suki刘舒妤"]},{"rank":28,"title":"雨爱","artists":["杨丞琳"]},{"rank":29,"title":"甲乙丙丁（你我怎么两清）","artists":["李佳薇"]},{"rank":30,"title":"开始懂了","artists":["孙燕姿"]},{"rank":31,"title":"小跳蛙","artists":["青蛙乐队"]},{"rank":32,"title":"幻听","artists":["许嵩"]},{"rank":33,"title":"海阔天空","artists":["Beyond"]},{"rank":34,"title":"第57次取消发送","artists":["陆绮菲（菲菲公主）"]},{"rank":35,"title":"特别的人","artists":["方大同"]},{"rank":36,"title":"那年我十八(白老仙)","artists":["白老仙"]},{"rank":37,"title":"烂奇迹(不小心惹了上帝)","artists":["杨羊烊"]},{"rank":38,"title":"Letting Go","artists":["蔡健雅"]},{"rank":39,"title":"指纹","artists":["杜宣达"]},{"rank":40,"title":"我们俩","artists":["郭顶"]},{"rank":41,"title":"唯一","artists":["G.E.M. 邓紫棋"]},{"rank":42,"title":"瞬","artists":["郑润泽"]},{"rank":43,"title":"其实","artists":["薛之谦"]},{"rank":44,"title":"慢慢离开你","artists":["金润吉"]},{"rank":45,"title":"风吹过","artists":["张玮"]},{"rank":46,"title":"勇气","artists":["梁静茹"]},{"rank":47,"title":"盛夏的果实","artists":["莫文蔚"]},{"rank":48,"title":"碎碎念","artists":["队长"]},{"rank":49,"title":"戒烟","artists":["李荣浩"]},{"rank":50,"title":"最佳损友","artists":["陈奕迅"]}]},{"name":"汽水新歌榜","url":"https://xingyuan.beer/board/qishui/qishui-new","captured_at":"2026-12-05T20:35:05+08:00","released_at":"2026-12-03T16:00:00+08:00","tracks":[{"rank":1,"title":"慌啥子嘛（赵本山版）（网剧《走马上任》推广曲）","artists":["赵本山"]},{"rank":2,"title":"LET GO","artists":["王一博"]},{"rank":3,"title":"越走越远","artists":["卓沅"]},{"rank":4,"title":"那年我十八(白老仙)","artists":["白老仙"]},{"rank":5,"title":"喂养回忆","artists":["井迪"]},{"rank":6,"title":"烂奇迹(不小心惹了上帝)","artists":["杨羊烊"]},{"rank":7,"title":"One Step","artists":["卓沅"]},{"rank":8,"title":"造访人间","artists":["黄龄","Even","T.火火","听潮阁,锐霖","西瓜","听潮阁,嘎嘎","听潮阁"]},{"rank":9,"title":"浪人琵琶（我的思念似六月里的小雨）","artists":["奶酪ovo"]},{"rank":10,"title":"白日梦醒","artists":["周太初"]},{"rank":11,"title":"慌啥子嘛","artists":["霞二姨"]},{"rank":12,"title":"Call Your Name","artists":["Reue"]},{"rank":13,"title":"怎么能不慌","artists":["慕安"]},{"rank":14,"title":"hey oh","artists":["叶慕枝"]},{"rank":15,"title":"我的心早已被你宠坏","artists":["Love2U"]},{"rank":16,"title":"牡丹亭(大梦醒 泪纵横)","artists":["孤寂诗人"]},{"rank":17,"title":"山外山(我想去山外的山看看)","artists":["疏疏呀"]},{"rank":18,"title":"你猜","artists":["刘回"]},{"rank":19,"title":"惜别的海岸","artists":["情微"]},{"rank":20,"title":"窗外的泪光（窗外照着我的月亮）","artists":["未冰释"]},{"rank":21,"title":"你答应我的事(件件没着落)","artists":["大头针Scream"]},{"rank":22,"title":"山外山(我想去山外的山看看)","artists":["月色倾城"]},{"rank":23,"title":"你又来我梦里说爱我","artists":["慕疏禾"]},{"rank":24,"title":"烂奇迹(慢摇版)","artists":["杨羊烊"]},{"rank":25,"title":"也曾横刀向天笑（热门遗憾版）","artists":["Bzood"]},{"rank":26,"title":"大雨瓦解我的思念","artists":["月野","倪桑桑"]},{"rank":27,"title":"窗外的月亮","artists":["子川"]},{"rank":28,"title":"该怎么写我","artists":["沈才华"]},{"rank":29,"title":"Sweet but Psycho Deep","artists":["4hhhi"]},{"rank":30,"title":"公路情书","artists":["午夜调频"]},{"rank":31,"title":"千万不要对妈妈发火","artists":["霞二姨"]},{"rank":32,"title":"你说那时我们太幼稚","artists":["林景寻"]},{"rank":33,"title":"你说你爱我却又狠狠伤害我（想你的话我再没有说）","artists":["萧然"]},{"rank":34,"title":"你的浅笑","artists":["晚风纯音"]},{"rank":35,"title":"我一直在你身旁","artists":["扎西尕尔"]},{"rank":36,"title":"偏偏喜欢你(旧日情如醉)","artists":["黄靖轩"]},{"rank":37,"title":"你看你看月亮的脸(重鼓版)","artists":["DJ阿超"]}]},{"name":"QQ 音乐抖音热歌榜","url":"https://y.qq.com/n/ryqq_v2/toplist/60","captured_at":"2026-12-05T20:43:49.956981+08:00","released_at":"2026-12-03","tracks":[{"rank":1,"title":"发如雪","artists":["周杰伦"]},{"rank":2,"title":"传奇","artists":["李健"]},{"rank":3,"title":"一眼万年","artists":["林俊杰"]},{"rank":4,"title":"趁早","artists":["张惠妹"]},{"rank":5,"title":"天龙八部之宿敌","artists":["许嵩"]},{"rank":6,"title":"愿与愁","artists":["林俊杰"]},{"rank":7,"title":"晴天","artists":["周杰伦"]},{"rank":8,"title":"春娇与志明","artists":["街道办GDC","欧阳耀莹"]},{"rank":9,"title":"Always Online","artists":["林俊杰"]},{"rank":10,"title":"十二月的奇迹 (Miracles in December) (Chinese Ver.)","artists":["EXO (엑소)"]},{"rank":11,"title":"我好像在哪见过你","artists":["薛之谦"]},{"rank":12,"title":"夜曲","artists":["周杰伦"]},{"rank":13,"title":"红尘客栈","artists":["周杰伦"]},{"rank":14,"title":"恋人","artists":["李荣浩"]},{"rank":15,"title":"我怀念的","artists":["孙燕姿"]},{"rank":16,"title":"开始懂了","artists":["孙燕姿"]},{"rank":17,"title":"关键词","artists":["林俊杰"]},{"rank":18,"title":"出现又离开 (Live)","artists":["梁博"]},{"rank":19,"title":"情歌","artists":["梁静茹"]},{"rank":20,"title":"雨爱","artists":["杨丞琳"]}]},{"name":"网易云热歌榜","url":"https://xingyuan.beer/board/netease/netease-hot","captured_at":"2026-12-05T20:35:05+08:00","released_at":"","tracks":[{"rank":1,"title":"海屿你","artists":["马也_Crabbit"]},{"rank":2,"title":"我不难过","artists":["孙燕姿"]},{"rank":3,"title":"两 难","artists":["加木"]},{"rank":4,"title":"99","artists":["TizzyT"]},{"rank":5,"title":"天龙八部之宿敌","artists":["许嵩"]},{"rank":6,"title":"九张机","artists":["叶炫清"]},{"rank":7,"title":"愿与愁","artists":["林俊杰"]},{"rank":8,"title":"降温","artists":["Zzh"]},{"rank":9,"title":"恋人","artists":["李荣浩"]},{"rank":10,"title":"茉茉","artists":["Nzwin 黄跃成"]},{"rank":11,"title":"罗生门（Follow）","artists":["梨冻紧","Wiz_H张子豪"]},{"rank":12,"title":"연애의 조건 (LOVE OPTIONS)","artists":["BESTie"]},{"rank":13,"title":"玻璃","artists":["Gareth.T"]},{"rank":14,"title":"如果呢","artists":["郑润泽"]},{"rank":15,"title":"还是会想你","artists":["林达浪","h3R3"]},{"rank":16,"title":"time machine (feat. aren park)","artists":["mj apanay","aren park"]},{"rank":17,"title":"甲乙丙丁 (你我怎么两清)","artists":["李佳薇"]},{"rank":18,"title":"于是","artists":["郑润泽"]},{"rank":19,"title":"左转灯 (1000 Times +1)","artists":["派伟俊","mac ova seas"]},{"rank":20,"title":"成全","artists":["江辰"]},{"rank":21,"title":"我怀念的","artists":["孙燕姿"]},{"rank":22,"title":"一半一半","artists":["Top Barry","INDEcompany"]},{"rank":23,"title":"红","artists":["罗言"]},{"rank":24,"title":"明知故犯","artists":["Max李玄"]},{"rank":25,"title":"雨过后的风景","artists":["Dizzy Dizzo (蔡诗芸)"]},{"rank":26,"title":"忘不掉的你","artists":["h3R3"]},{"rank":27,"title":"我好想你 (苏打绿版)","artists":["苏打绿"]},{"rank":28,"title":"碎碎念","artists":["队长"]},{"rank":29,"title":"失眠","artists":["Suki刘舒妤"]},{"rank":30,"title":"冬天又来临","artists":["罗言"]},{"rank":31,"title":"颜色","artists":["Gareth.T"]},{"rank":32,"title":"嗜好","artists":["颜人中"]},{"rank":33,"title":"遐想","artists":["郑润泽"]},{"rank":34,"title":"特别的人","artists":["方大同"]},{"rank":35,"title":"把回忆拼好给你","artists":["王贰浪"]},{"rank":36,"title":"Hong Kong (feat. 王菲季候风)","artists":["The Weeknd"]},{"rank":37,"title":"小半","artists":["陈粒"]},{"rank":38,"title":"哪里都是你","artists":["队长"]},{"rank":39,"title":"唯一","artists":["G.E.M.邓紫棋"]},{"rank":40,"title":"晚安","artists":["颜人中"]},{"rank":41,"title":"予你","artists":["队长"]},{"rank":42,"title":"幻听","artists":["许嵩"]},{"rank":43,"title":"我只能离开","artists":["颜人中"]},{"rank":44,"title":"苦茶子","artists":["Starling8","DRODUMANA","FIVESTAR"]},{"rank":45,"title":"开始懂了","artists":["孙燕姿"]},{"rank":46,"title":"出现又离开 (Live)","artists":["梁博"]},{"rank":47,"title":"雨爱","artists":["杨丞琳"]},{"rank":48,"title":"Call your name \u003cGv\u003e","artists":["澤野弘之","R!N/Gemie"]},{"rank":49,"title":"再等冬天(Memories)","artists":["h3R3"]},{"rank":50,"title":"心动一半","artists":["Gareth.T"]},{"rank":51,"title":"Always Online","artists":["林俊杰"]},{"rank":52,"title":"红色高跟鞋","artists":["蔡健雅"]},{"rank":53,"title":"浆果","artists":["TINY7"]},{"rank":54,"title":"Star Crossing Night (feat. GALI)","artists":["徐明浩","GALI"]},{"rank":55,"title":"慌啥子嘛","artists":["赵本山"]},{"rank":56,"title":"梦哑","artists":["任然"]},{"rank":57,"title":"回到你身边","artists":["h3R3"]},{"rank":58,"title":"25°C","artists":["万妮达Vinida Weng"]},{"rank":59,"title":"刻在我心底的名字","artists":["卢广仲"]},{"rank":60,"title":"锈 (我们两个都拉过勾)","artists":["江辰"]},{"rank":61,"title":"燕子","artists":["徐佳莹"]},{"rank":62,"title":"You Are All I Need","artists":["FLY COAST","二宮愛"]},{"rank":63,"title":"有我呢","artists":["郭一凡"]},{"rank":64,"title":"声音的隐喻","artists":["徐佳莹"]},{"rank":65,"title":"一样的月光","artists":["徐佳莹"]},{"rank":66,"title":"小胡同","artists":["郑润泽"]},{"rank":67,"title":"素颜","artists":["许嵩","何曼婷"]},{"rank":68,"title":"去北极忘记你","artists":["Gareth.T"]},{"rank":69,"title":"情歌","artists":["梁静茹"]},{"rank":70,"title":"有些","artists":["颜人中"]},{"rank":71,"title":"夏夜最后的烟火","artists":["颜人中"]},{"rank":72,"title":"慢冷 (Live)","artists":["李荣浩"]},{"rank":73,"title":"小孩","artists":["罗森涛"]},{"rank":74,"title":"沦陷","artists":["贾格JuggShots"]},{"rank":75,"title":"演员","artists":["薛之谦"]},{"rank":76,"title":"时过境迁","artists":["苏艺馨Chency"]},{"rank":77,"title":"无 意","artists":["加木","Demxntia"]},{"rank":78,"title":"我想念","artists":["汪苏泷"]},{"rank":79,"title":"多远都要在一起","artists":["G.E.M.邓紫棋"]},{"rank":80,"title":"我还想她","artists":["林俊杰"]},{"rank":81,"title":"Marry","artists":["Top Barry","INDEcompany"]},{"rank":82,"title":"如果爱忘了 (live)","artists":["汪苏泷","单依纯"]},{"rank":83,"title":"富士山下","artists":["陈奕迅"]},{"rank":84,"title":"爱情讯息","artists":["郭静"]},{"rank":85,"title":"如果可以","artists":["韦礼安"]},{"rank":86,"title":"Letting Go","artists":["蔡健雅"]},{"rank":87,"title":"你的不经意","artists":["Fozik佛子克"]},{"rank":88,"title":"我好像在哪见过你","artists":["薛之谦"]},{"rank":89,"title":"玻璃","artists":["Gareth.T"]},{"rank":90,"title":"你","artists":["郑润泽"]},{"rank":91,"title":"互删 (我走以后)","artists":["江辰"]},{"rank":92,"title":"再见太难","artists":["利得汇"]},{"rank":93,"title":"我爱你","artists":["王菲"]},{"rank":94,"title":"麦恩莉","artists":["方大同"]},{"rank":95,"title":"最佳损友","artists":["陈奕迅"]},{"rank":96,"title":"TAKE ME","artists":["G-DRAGON"]},{"rank":97,"title":"其实","artists":["薛之谦"]},{"rank":98,"title":"我爱你但是我要回家","artists":["ET","Happer","无面小生","口古口古"]},{"rank":99,"title":"知我","artists":["国风堂","哦漏"]},{"rank":100,"title":"周旋","artists":["王以太","艾热 AIR"]}]},{"name":"网易云新歌榜","url":"https://xingyuan.beer/board/netease/netease-new","captured_at":"2026-12-05T20:35:05+08:00","released_at":"","tracks":[{"rank":1,"title":"成全","artists":["江辰"]},{"rank":2,"title":"冬天又来临","artists":["罗言"]},{"rank":3,"title":"心动一半","artists":["Gareth.T"]},{"rank":4,"title":"慌啥子嘛","artists":["赵本山"]},{"rank":5,"title":"25°C","artists":["万妮达Vinida Weng"]},{"rank":6,"title":"燕子","artists":["徐佳莹"]},{"rank":7,"title":"声音的隐喻","artists":["徐佳莹"]},{"rank":8,"title":"DEPENDS","artists":["XG"]},{"rank":9,"title":"Light the night","artists":["小恐龙"]},{"rank":10,"title":"燃 (Live)","artists":["容祖儿"]},{"rank":11,"title":"百年好合","artists":["徐佳莹"]},{"rank":12,"title":"烂奇迹(不小心惹了上帝)","artists":["杨羊烊"]},{"rank":13,"title":"Kiss My Soul (I want you kiss kiss)","artists":["Viik潘唯奇"]},{"rank":14,"title":"譬如我 (枕头下发霉的梦)","artists":["洛天依Official","姜洄"]},{"rank":15,"title":"污点证人 (Live)","artists":["薛之谦"]},{"rank":16,"title":"Pale Moonlight","artists":["宋骏宇","S1ent"]},{"rank":17,"title":"纯友谊","artists":["徐佳莹"]},{"rank":18,"title":"MR.SAYLESS","artists":["THOME","黄格雷"]},{"rank":19,"title":"1000 winters","artists":["小北LinY"]},{"rank":20,"title":"Letting Go","artists":["那英","蔡健雅"]},{"rank":21,"title":"小熊","artists":["金志文"]},{"rank":22,"title":"锱铢人","artists":["徐佳莹"]},{"rank":23,"title":"装置艺术","artists":["徐佳莹"]},{"rank":24,"title":"Love is Blind (Feat. Jung Kook of BTS)","artists":["Code Kunst","Jung Kook"]},{"rank":25,"title":"白日梦醒","artists":["周太初"]},{"rank":26,"title":"Enjoy the trip","artists":["谢帝","艾志恒Asen"]},{"rank":27,"title":"走你","artists":["肖白_"]},{"rank":28,"title":"无中生有 Ex Nihilo","artists":["HOYO-MiX","當山みれい"]},{"rank":29,"title":"死神在揣着玫瑰","artists":["金金金金金"]},{"rank":30,"title":"生如歌","artists":["周深"]},{"rank":31,"title":"回到你身边 (不插电)","artists":["h3R3"]},{"rank":32,"title":"你猜","artists":["刘回"]},{"rank":33,"title":"无人知晓的我","artists":["周兴哲"]},{"rank":34,"title":"二十几","artists":["L13"]},{"rank":35,"title":"Light the night（点亮夜晚）","artists":["小恐龙"]},{"rank":36,"title":"day after day","artists":["Venoflame"]},{"rank":37,"title":"番茄花","artists":["呆呆破"]},{"rank":38,"title":"燃 (Live)","artists":["颜人中"]},{"rank":39,"title":"回声 (live)","artists":["曾沛慈"]},{"rank":40,"title":"季候风1997","artists":["曾舜晞"]},{"rank":41,"title":"爱而不得 (Live)","artists":["薛之谦","黄子弘凡"]},{"rank":42,"title":"好不容易 (live)","artists":["毛不易","曾沛慈"]},{"rank":43,"title":"晚风","artists":["鹿晗"]},{"rank":44,"title":"VOGUE (feat. Tame Impala \u0026 FKA Twigs)","artists":["Don Toliver","Tame Impala","FKA twigs"]},{"rank":45,"title":"Go Easy","artists":["Dua Lipa"]},{"rank":46,"title":"开口前 (Live)","artists":["容祖儿","薛之谦","周深","刘宇宁","黄子弘凡","希林娜依高","陈立农","喻言","蒋敦豪","王一珩OneSD","R.E.D"]},{"rank":47,"title":"Broken Melody","artists":["ljz329","王以太","饺子"]},{"rank":48,"title":"花见","artists":["黄丽玲"]},{"rank":49,"title":"这个冬天慢点冷吧","artists":["Zzh","李毅恩Lye"]},{"rank":50,"title":"City Blue","artists":["Mili"]},{"rank":51,"title":"Crazy For You","artists":["Lana Del Rey"]},{"rank":52,"title":"情绪河流","artists":["金石"]},{"rank":53,"title":"CENTERSTAGE (feat. Roy Blair)","artists":["Don Toliver","Roy Blair"]},{"rank":54,"title":"后会友期 (综艺《后会友期》片尾曲)","artists":["许飞"]},{"rank":55,"title":"The Moment You Saw Me","artists":["米卡"]},{"rank":56,"title":"NEW LIFE (feat. Ye)","artists":["Don Toliver","Kanye West"]},{"rank":57,"title":"Calico Christmas","artists":["Lana Del Rey"]},{"rank":58,"title":"Love Love Love (live)","artists":["刘耀文"]},{"rank":59,"title":"MSG (feat. SZA)","artists":["Don Toliver","SZA"]},{"rank":60,"title":"$100,000,000","artists":["Don Toliver"]},{"rank":61,"title":"2 MUCH $ (feat. THE-DREAM)","artists":["Don Toliver","2 MUCH $ (feat. THE-DREAM)"]},{"rank":62,"title":"雨落成湖泊","artists":["蟹饱王er"]},{"rank":63,"title":"王座之上","artists":["段奥娟"]},{"rank":64,"title":"42","artists":["莫文蔚","Karen Mok \u0026 The Masters"]},{"rank":65,"title":"Call your name","artists":["NCTM","SHSK","GuTs","SHaDow（影）","Vex"]},{"rank":66,"title":"K21 Cypher: 饶舌歌","artists":["蛋堡","国蛋","葛仲珊","李英宏","Leo王","春艳","李权哲","PUZZLEMAN","DJ MR.GIN","陳嫺靜","赵翊帆","方品融"]},{"rank":67,"title":"一壶沸水 (Live)","artists":["薛之谦"]},{"rank":68,"title":"特效药","artists":["江辰"]},{"rank":69,"title":"花香 (live)","artists":["Tank吕建忠","曾沛慈"]},{"rank":70,"title":"任天堂","artists":["G.E.M.邓紫棋"]},{"rank":71,"title":"该怎么写我","artists":["沈才华"]},{"rank":72,"title":"Public Figure","artists":["Lil Tjay"]},{"rank":73,"title":"不知名关系","artists":["Y55"]},{"rank":74,"title":"浪漫集结体","artists":["Ghost (王琳凯)"]},{"rank":75,"title":"很长很长的夏天","artists":["房东的猫"]},{"rank":76,"title":"最熟悉的陌生人 (live)","artists":["毛不易"]},{"rank":77,"title":"钱没得，命一条 (feat. 雾都L4WUDU \u0026 王齐铭WatchMe)","artists":["刀脚","王齐铭WatchMe","雾都L4WUDU"]},{"rank":78,"title":"Falling Down into Dreamland","artists":["塞壬唱片-MSR","MossyStone","留声音乐"]},{"rank":79,"title":"渡铃","artists":["鬼面P","洛天依Official"]},{"rank":80,"title":"嫉妒心","artists":["毛潇曼"]},{"rank":81,"title":"CRASH OUT","artists":["Herme4"]},{"rank":82,"title":"ON调","artists":["吉他张","TOYOKI"]},{"rank":83,"title":"女鞋 (Live)","artists":["颜人中"]},{"rank":84,"title":"广西仔找老婆","artists":["拾音"]},{"rank":85,"title":"有一位懂我","artists":["MC 张天赋"]},{"rank":86,"title":"落幕曲","artists":["银河小鱼"]},{"rank":87,"title":"YOLO","artists":["THOME"]},{"rank":88,"title":"爱转弯（如果你不爱我）","artists":["三官庙红白事之王"]},{"rank":89,"title":"仓央情歌","artists":["许飞"]},{"rank":90,"title":"Renegade","artists":["THE SQUAD","IVE","PUBG"]},{"rank":91,"title":"坏天气","artists":["游客j6jsy"]},{"rank":92,"title":"小妹别慌","artists":["徐晧程徐晧程","翁杰Winjay"]},{"rank":93,"title":"Cherry Candy (Edit)","artists":["Lunak"]},{"rank":94,"title":"栖息地","artists":["Fozik佛子克"]},{"rank":95,"title":"起着风","artists":["白色海岸The White Coast"]},{"rank":96,"title":"他一定很爱你 (live)","artists":["陈楚生","周传雄"]},{"rank":97,"title":"IF You","artists":["Dailog"]},{"rank":98,"title":"苦甜","artists":["XMASwu(吴骜)"]},{"rank":99,"title":"愿与缘","artists":["王赫野","茜拉"]},{"rank":100,"title":"该怎么写我","artists":["程响"]}]},{"name":"网易云飙升榜","url":"https://xingyuan.beer/board/netease/netease-rise","captured_at":"2026-12-05T20:35:05+08:00","released_at":"","tracks":[{"rank":1,"title":"燕子","artists":["徐佳莹"]},{"rank":2,"title":"声音的隐喻","artists":["徐佳莹"]},{"rank":3,"title":"乐园","artists":["沧桑Cang333","虎皮蛋","曲甲"]},{"rank":4,"title":"百年好合","artists":["徐佳莹"]},{"rank":5,"title":"纯友谊","artists":["徐佳莹"]},{"rank":6,"title":"Pale Moonlight","artists":["宋骏宇","S1ent"]},{"rank":7,"title":"装置艺术","artists":["徐佳莹"]},{"rank":8,"title":"遗失的灵魂","artists":["徐佳莹"]},{"rank":9,"title":"二十几","artists":["L13"]},{"rank":10,"title":"好不容易 (live)","artists":["毛不易","曾沛慈"]},{"rank":11,"title":"走你","artists":["肖白_"]},{"rank":12,"title":"Sorry I Don't","artists":["Kira"]},{"rank":13,"title":"Love You Till the End","artists":["PPF"]},{"rank":14,"title":"九张机","artists":["叶炫清"]},{"rank":15,"title":"VOGUE (feat. Tame Impala \u0026 FKA Twigs)","artists":["Don Toliver","Tame Impala","FKA twigs"]},{"rank":16,"title":"cant wait you","artists":["Herme4","Zy"]},{"rank":17,"title":"CENTERSTAGE (feat. Roy Blair)","artists":["Don Toliver","Roy Blair"]},{"rank":18,"title":"就让风吹啊吹","artists":["ZT"]},{"rank":19,"title":"小熊","artists":["金志文"]},{"rank":20,"title":"MSG (feat. SZA)","artists":["Don Toliver","SZA"]},{"rank":21,"title":"Calico Christmas","artists":["Lana Del Rey"]},{"rank":22,"title":"NEW LIFE (feat. Ye)","artists":["Don Toliver","Kanye West"]},{"rank":23,"title":"99","artists":["TizzyT"]},{"rank":24,"title":"成全","artists":["江辰"]},{"rank":25,"title":"2 MUCH $ (feat. THE-DREAM)","artists":["Don Toliver","2 MUCH $ (feat. THE-DREAM)"]},{"rank":26,"title":"$100,000,000","artists":["Don Toliver"]},{"rank":27,"title":"一点点喜欢","artists":["邓福如 AFÜ"]},{"rank":28,"title":"Falling Down into Dreamland","artists":["塞壬唱片-MSR","MossyStone","留声音乐"]},{"rank":29,"title":"Love is Blind (Feat. Jung Kook of BTS)","artists":["Code Kunst","Jung Kook"]},{"rank":30,"title":"江南雪","artists":["礼越"]},{"rank":31,"title":"一壶沸水 (Live)","artists":["薛之谦"]},{"rank":32,"title":"苦甜","artists":["XMASwu(吴骜)"]},{"rank":33,"title":"雨落成湖泊","artists":["蟹饱王er"]},{"rank":34,"title":"42","artists":["莫文蔚","Karen Mok \u0026 The Masters"]},{"rank":35,"title":"碎玻璃","artists":["7Sharp小朱","绵阳STAR"]},{"rank":36,"title":"Sunburn","artists":["Brian Cheng"]},{"rank":37,"title":"25°C","artists":["万妮达Vinida Weng"]},{"rank":38,"title":"很长很长的夏天","artists":["房东的猫"]},{"rank":39,"title":"他一定很爱你 (live)","artists":["陈楚生","周传雄"]},{"rank":40,"title":"布尔斯特","artists":["时光乐旅"]},{"rank":41,"title":"谢谢一辈子","artists":["成龙"]},{"rank":42,"title":"Dementia","artists":["SuperA邓艺菲","LÜCY","Demxntia","brody"]},{"rank":43,"title":"吻得太逼真","artists":["张敬轩"]},{"rank":44,"title":"SaWaDiKa","artists":["LISA"]},{"rank":45,"title":"想起你失去你","artists":["槑槑MEIMEI乐队"]},{"rank":46,"title":"那年夏天","artists":["许飞"]},{"rank":47,"title":"带我走 (live)","artists":["万妮达Vinida Weng","尤长靖"]},{"rank":48,"title":"牡丹亭","artists":["平生不晚"]},{"rank":49,"title":"阿司匹林 (Live)","artists":["王以太"]},{"rank":50,"title":"Phonekisses\u0026Can we kiss forever (Mashup Mix)","artists":["诅咒之翼·Cursewing"]},{"rank":51,"title":"坏女孩","artists":["徐良","小凌"]},{"rank":52,"title":"亚海悬城","artists":["BOBBYNOPEACE"]},{"rank":53,"title":"還好你在身邊","artists":["椅子乐团 The Chairs"]},{"rank":54,"title":"伞","artists":["江辰"]},{"rank":55,"title":"孤独的自由","artists":["san源"]},{"rank":56,"title":"time machine (feat. aren park)","artists":["mj apanay","aren park"]},{"rank":57,"title":"生如歌","artists":["周深"]},{"rank":58,"title":"PROMISE ME","artists":["陆羽","Luxx"]},{"rank":59,"title":"愿与愁","artists":["林俊杰"]},{"rank":60,"title":"我不是主角吗！","artists":["洛天依Official","肖白_","苦瓜香菜兔"]},{"rank":61,"title":"譬如我 (枕头下发霉的梦)","artists":["洛天依Official","姜洄"]},{"rank":62,"title":"降温","artists":["Zzh"]},{"rank":63,"title":"Christmas Came Early","artists":["LISA"]},{"rank":64,"title":"The Spectre Beat","artists":["Rebe11i0N"]},{"rank":65,"title":"围城","artists":["姜云升","张雪飞","Lil.Fred"]},{"rank":66,"title":"王座之上","artists":["段奥娟"]},{"rank":67,"title":"我还想她","artists":["林俊杰"]},{"rank":68,"title":"玄鸟","artists":["CashTrippy"]},{"rank":69,"title":"无人知晓的我","artists":["周兴哲"]},{"rank":70,"title":"古德寺的夏天没有蝉鸣","artists":["岁屿屿"]},{"rank":71,"title":"Alegria (Deep House)","artists":["Black"]},{"rank":72,"title":"You Exist","artists":["salem ilese"]},{"rank":73,"title":"Yours to Break","artists":["晴天吃雪糕"]},{"rank":74,"title":"Sweet Tonight 2.0","artists":["槲寄生乐队"]},{"rank":75,"title":"hate that i made you love me (live from the eternal sunshine tour)","artists":["Ariana Grande"]},{"rank":76,"title":"ME JALO","artists":["Fuerza Regida","Grupo Frontera"]},{"rank":77,"title":"Omen（博学者之怒）","artists":["DJA乐","HiLXG"]},{"rank":78,"title":"BRE@TH//LESS","artists":["澤野弘之"]},{"rank":79,"title":"How Long","artists":["Charlie Puth"]},{"rank":80,"title":"谢谢一辈子","artists":["成龙"]},{"rank":81,"title":"With","artists":["RESCENE"]},{"rank":82,"title":"Stan","artists":["Eminem","Dido"]},{"rank":83,"title":"出现又离开 (Live)","artists":["梁博"]},{"rank":84,"title":"Infinite","artists":["Valence"]},{"rank":85,"title":"坏天气","artists":["游客j6jsy"]},{"rank":86,"title":"나의 사춘기에게","artists":["脸红的思春期"]},{"rank":87,"title":"Love You Again","artists":["韦礼安","Tension"]},{"rank":88,"title":"我们万岁","artists":["陈奕迅","eason and the duo band"]},{"rank":89,"title":"Se Me Nota (Agarrame) (Prod by B-One)","artists":["Chimbala","Omega"]},{"rank":90,"title":"Whisper a Secret to Me","artists":["塞壬唱片-MSR","Adam Gubman"]},{"rank":91,"title":"猜不透","artists":["丁当"]},{"rank":92,"title":"Take Me Hand","artists":["DAISHI DANCE","Cécile Corbel"]},{"rank":93,"title":"足够","artists":["周星星"]},{"rank":94,"title":"出走颂","artists":["普阿山","MoonJellies"]},{"rank":95,"title":"FALLEN ANGEL","artists":["JENNIE"]},{"rank":96,"title":"天空之境","artists":["M3mo","失落花园_"]},{"rank":97,"title":"Prankstar (Feat. DPR IAN)","artists":["Code Kunst","DPR IAN"]},{"rank":98,"title":"愿与愁","artists":["林俊杰"]},{"rank":99,"title":"ELECTROSOULS","artists":["HARDX","NX!ZE","HRXSTAL"]},{"rank":100,"title":"The Lost Seasons","artists":["美波"]}]},{"name":"QQ 音乐飙升榜","url":"https://xingyuan.beer/board/qq/qq-rise","captured_at":"2026-12-05T19:35:03+08:00","released_at":null,"tracks":[{"rank":1,"title":"声音的隐喻","artists":["徐佳莹"]},{"rank":2,"title":"燕子","artists":["徐佳莹"]},{"rank":3,"title":"百年好合","artists":["徐佳莹"]},{"rank":4,"title":"纯友谊","artists":["徐佳莹"]},{"rank":5,"title":"装置艺术","artists":["徐佳莹"]},{"rank":6,"title":"锱铢人","artists":["徐佳莹"]},{"rank":7,"title":"遗失的灵魂","artists":["徐佳莹"]},{"rank":8,"title":"饿醒的我们","artists":["徐佳莹"]},{"rank":9,"title":"软糖","artists":["徐佳莹"]},{"rank":10,"title":"下楼记","artists":["徐佳莹"]},{"rank":11,"title":"拔腿就跑","artists":["徐佳莹"]},{"rank":12,"title":"好不容易 (Live)","artists":["毛不易","曾沛慈"]},{"rank":13,"title":"借过一下 (Live)","artists":["陈小春"]},{"rank":14,"title":"万物灵 (Live)","artists":["周深"]},{"rank":15,"title":"他一定很爱你 (Live)","artists":["陈楚生","周传雄"]},{"rank":16,"title":"一眼万年","artists":["林俊杰"]},{"rank":17,"title":"一壶沸水 (Live)","artists":["薛之谦"]},{"rank":18,"title":"天龙八部之宿敌","artists":["许嵩"]},{"rank":19,"title":"左转灯 (1000 Times +1)","artists":["派伟俊","mac ova seas"]},{"rank":20,"title":"发如雪","artists":["周杰伦"]},{"rank":21,"title":"我不难过","artists":["孙燕姿"]},{"rank":22,"title":"연애의 조건 (LOVE OPTIONS) (恋爱的条件)","artists":["BESTie (베스티)"]},{"rank":23,"title":"不必恳求 (Live)","artists":["刘宇宁"]},{"rank":24,"title":"小熊 (请你抱着我抱着我)","artists":["金志文"]},{"rank":25,"title":"雨中雨 (Live)","artists":["黄子弘凡"]},{"rank":26,"title":"晴天","artists":["周杰伦"]},{"rank":27,"title":"成全","artists":["江辰"]},{"rank":28,"title":"Always Online","artists":["林俊杰"]},{"rank":29,"title":"雨爱","artists":["杨丞琳"]},{"rank":30,"title":"Christmas Came Early","artists":["LISA (리사)"]},{"rank":31,"title":"공허해 (空虚)","artists":["WINNER (위너)"]},{"rank":32,"title":"幻听","artists":["许嵩"]},{"rank":33,"title":"愿与愁","artists":["林俊杰"]},{"rank":34,"title":"期间限定","artists":["李友廷","曾沛慈"]},{"rank":35,"title":"甲乙丙丁 (你我怎么两清)","artists":["李佳薇"]},{"rank":36,"title":"慌啥子嘛 (赵本山版)","artists":["赵本山"]},{"rank":37,"title":"情歌","artists":["梁静茹"]},{"rank":38,"title":"枫","artists":["周杰伦"]},{"rank":39,"title":"我怀念的","artists":["孙燕姿"]},{"rank":40,"title":"红尘客栈","artists":["周杰伦"]},{"rank":41,"title":"搁浅","artists":["周杰伦"]},{"rank":42,"title":"七里香","artists":["周杰伦"]},{"rank":43,"title":"夜曲","artists":["周杰伦"]},{"rank":44,"title":"退后","artists":["周杰伦"]},{"rank":45,"title":"我还想她","artists":["林俊杰"]},{"rank":46,"title":"如果你也听说","artists":["张惠妹"]},{"rank":47,"title":"末班车 (Live)","artists":["苏见信 (信)"]},{"rank":48,"title":"演员","artists":["薛之谦"]},{"rank":49,"title":"一路向北","artists":["周杰伦"]},{"rank":50,"title":"兰亭序","artists":["周杰伦"]},{"rank":51,"title":"美人鱼","artists":["林俊杰"]},{"rank":52,"title":"我好像在哪见过你","artists":["薛之谦"]},{"rank":53,"title":"刻在我心底的名字","artists":["卢广仲"]},{"rank":54,"title":"爱错","artists":["王力宏"]},{"rank":55,"title":"天外来物","artists":["薛之谦"]},{"rank":56,"title":"Talking to the Moon","artists":["Bruno Mars"]},{"rank":57,"title":"恋人","artists":["李荣浩"]},{"rank":58,"title":"NEON","artists":["A2O LITE","A2O"]},{"rank":59,"title":"一样的月光","artists":["徐佳莹"]},{"rank":60,"title":"Calico Christmas","artists":["Lana Del Rey"]},{"rank":61,"title":"江南","artists":["林俊杰"]},{"rank":62,"title":"侥心（你不爱我）","artists":["王唯旖"]},{"rank":63,"title":"晴","artists":["汪苏泷"]},{"rank":64,"title":"开始懂了","artists":["孙燕姿"]},{"rank":65,"title":"我想念","artists":["汪苏泷"]},{"rank":66,"title":"我落泪情绪零碎","artists":["周杰伦"]},{"rank":67,"title":"当 (Live)","artists":["周传雄","胡海泉","Tank吕建忠","魏如昀","曾沛慈","尤长靖","台湾会场","全体观众"]},{"rank":68,"title":"稻香","artists":["周杰伦"]},{"rank":69,"title":"最佳损友","artists":["陈奕迅"]},{"rank":70,"title":"珊瑚海","artists":["周杰伦","Lara梁心颐"]},{"rank":71,"title":"谢谢一辈子","artists":["成龙"]},{"rank":72,"title":"花海","artists":["周杰伦"]},{"rank":73,"title":"告白气球","artists":["周杰伦"]},{"rank":74,"title":"我们的歌","artists":["王力宏"]},{"rank":75,"title":"红色高跟鞋","artists":["蔡健雅"]},{"rank":76,"title":"带我走 (Live)","artists":["万妮达Vinida Weng","尤长靖"]},{"rank":77,"title":"关键词","artists":["林俊杰"]},{"rank":78,"title":"那年夏天 (Live)","artists":["许飞"]},{"rank":79,"title":"传奇","artists":["李健"]},{"rank":80,"title":"白日梦醒","artists":["周太初"]},{"rank":81,"title":"我好想你 (苏打绿版)","artists":["苏打绿"]},{"rank":82,"title":"那天下雨了","artists":["周杰伦"]},{"rank":83,"title":"玻璃","artists":["Gareth.T"]},{"rank":84,"title":"让爱适得其所","artists":["田嘉瑞"]},{"rank":85,"title":"没那么简单","artists":["黄小琥"]},{"rank":86,"title":"富士山下","artists":["陈奕迅"]},{"rank":87,"title":"认真的雪","artists":["薛之谦"]},{"rank":88,"title":"简单爱","artists":["周杰伦"]},{"rank":89,"title":"青花瓷","artists":["周杰伦"]},{"rank":90,"title":"感谢你曾来过","artists":["Ayo97","周思涵"]},{"rank":91,"title":"其实","artists":["薛之谦"]},{"rank":92,"title":"手写的从前","artists":["周杰伦"]},{"rank":93,"title":"说好的幸福呢","artists":["周杰伦"]},{"rank":94,"title":"人质宝贝","artists":["丁程鑫"]},{"rank":95,"title":"1424","artists":["汪苏泷"]},{"rank":96,"title":"蒲公英的约定","artists":["周杰伦"]},{"rank":97,"title":"说好不哭 (with 五月天阿信)","artists":["周杰伦"]},{"rank":98,"title":"问你一个人类梦寐以求的深奥问题","artists":["汪苏泷"]},{"rank":99,"title":"趁早","artists":["张惠妹"]},{"rank":100,"title":"素颜","artists":["许嵩","何曼婷"]}]},{"name":"QQ 飙升榜 · 09:40 调研节选","url":"https://xingyuan.beer/board/qq/qq-rise","captured_at":"2026-12-05T09:40:00+08:00","released_at":null,"tracks":[{"rank":3,"title":"一眼万年","artists":["林俊杰"]},{"rank":5,"title":"我还想她","artists":["林俊杰"]}]},{"name":"Shazam 中国榜 · 本次选题节选","url":"https://www.shazam.com/charts/top-200/china","captured_at":"2026-12-05T20:24:15+08:00","released_at":null,"tracks":[{"rank":15,"title":"一眼萬年","artists":["JJ Lin（林俊杰）"]},{"rank":18,"title":"天龍八部之宿敵","artists":["Vae Xu（许嵩）"]}]}],"note":"本轮读到 8 张音乐榜。试听以每首歌标记为准。"},"topics":{"items":[{"title":"没天赋的我也在开花","url":"https://www.douyin.com/video/7715688412674298530","reason":"适合用同一段练唱的两次录音展示进步。另见同话题的架子鼓练习作品。","published_at":"2026-12-05T13:31:00+08:00","checked_at":"2026-12-05T20:41:26+08:00","likes":1,"extra":"挑战榜第 6（20:05 快照） · 抖音热点榜第 30（20:34 数据） · 点赞来自原帖公开索引"}],"note":"已复查抖音热点榜、挑战榜、梗 Book 和 B 站《断网补全计划》。本轮暂无新核实的话题代表作。"},"videos":{"items":[{"title":"《我乘着风飞过来》素不相识的网友一人一句","author":"别叫我虚哥Echo","url":"https://www.bilibili.com/video/BV1Mr1ezGEva/","published_at":"2026-12-01T19:36:43+08:00","checked_at":"2026-12-05T20:44:08+08:00","status":"reviewed","reason":"多位网友各唱一句，再拼成同一首歌曲。可以约几位歌友用同一个伴奏录制。飞瓜 12 月 4 日音乐日榜记录单日新增播放 59.8 万。","likes":512325,"comments":12120,"saves":166306,"shares":14200}],"note":"本轮复核了 B 站合唱作品的赞评藏转。抖音新查到的弹唱作品互动未核齐，保留原帖线索。"},"sources":[{"label":"12 月 1 日 00:23　两首歌同时打标签的合拍","url":"https://www.douyin.com/video/7714001055075876298"},{"label":"12 月 2 日 20:01　另一条双曲标签作品","url":"https://www.douyin.com/video/7714675572358725002"},{"label":"抖音飙升榜","url":"https://xingyuan.beer/board/douyin/douyin-music-rise"},{"label":"抖音热歌榜","url":"https://xingyuan.beer/board/douyin/douyin-music-hot"},{"label":"QQ 飙升榜快照","url":"https://xingyuan.beer/board/qq/qq-rise"},{"label":"网易云官方飙升榜","url":"https://music.163.com/discover/toplist?id=19723756"},{"label":"Shazam 中国榜","url":"https://www.shazam.com/charts/top-200/china"},{"label":"Apple 指标说明","url":"https://artists.apple.com/support/1109-shazam-in-apple-music-for-artists"},{"label":"B 站全站音乐榜","url":"https://www.bilibili.com/v/popular/music"},{"label":"小红书","url":"https://www.xiaohongshu.com/explore"},{"label":"飞瓜功能说明","url":"https://ks.feigua.cn/help/detail/1101/9.html"},{"label":"汽水热歌","url":"https://xingyuan.beer/board/qishui/qishui-hot"},{"label":"汽水新歌","url":"https://xingyuan.beer/board/qishui/qishui-new"},{"label":"腾讯音乐由你榜","url":"https://chart.tencentmusic.com/uni-chart"},{"label":"YouTube Charts","url":"https://charts.youtube.com/"},{"label":"YouTube 榜单规则","url":"https://support.google.com/youtube/answer/9014376"},{"label":"Spotify Charts","url":"https://charts.spotify.com/"},{"label":"官方规则","url":"https://support.spotify.com/us/artists/article/understanding-spotify-charts/"},{"label":"CapCut 卡点模板","url":"https://www.capcut.com/explore/beat-sync-templates"},{"label":"Meta 功能说明","url":"https://about.fb.com/news/2023/04/instagram-reels-trending-audio-and-gifts-updates/"},{"label":"当前 Trends 入口","url":"https://ads.tiktok.com/creative/creativeCenter/trends"},{"label":"TikTok for Artists","url":"https://artists.tiktok.com/"},{"label":"抖音热榜","url":"https://www.douyin.com/share/billboard"},{"label":"抖音挑战榜","url":"https://xingyuan.beer/board/douyin/douyin-challenge"},{"label":"断网补全计划","url":"https://api.bilibili.com/x/polymer/web-space/seasons_archives_list?mid=646732586\u0026season_id=1737772\u0026sort_reverse=true\u0026page_num=1\u0026page_size=10"},{"label":"梗Book","url":"https://www.gengbook.com/feed.php"},{"label":"抖音热点榜（官方）","url":"https://www.iesdouyin.com/share/billboard/"},{"label":"飞瓜 B 站音乐日榜 · 12 月 4 日","url":"https://bz.feigua.cn/ranking/DailyHotVideoV2/20261204/1/8.html"},{"label":"合唱作品互动 · B 站公开详情","url":"https://api.bilibili.com/x/web-interface/view?bvid=BV1Mr1ezGEva"}],"notes":["只有不同榜期才计算名次变化，榜单镜像只算一份。同名歌曲按歌手和版本区分。","QQ 榜早晚分别归档；Shazam 仅摘录两首选题曲。链接打开的是滚动榜，日后名次可变化。","断网补全计划：已读取，待核原帖。","梗Book：已读取，待核原帖。"],"leads":[{"label":"12 月 1 日 00:23　两首歌同时打标签的合拍","url":"https://www.douyin.com/video/7714001055075876298"},{"label":"12 月 2 日 20:01　另一条双曲标签作品","url":"https://www.douyin.com/video/7714675572358725002"},{"label":"12 月 4 日 16:16　随心随性去弹唱 · 大江大河","url":"https://www.douyin.com/video/7715359865947322354"},{"label":"12 月 2 日 21:05　吉他弹唱分享 · 小明","url":"https://www.douyin.com/video/7714692119554584434"},{"label":"12 月 5 日 00:59　《夏夜最后的烟火》钢琴弹唱 · 无敌霄","url":"https://www.douyin.com/video/7715494510722340992"}],"pitch":{"title":"《一眼万年》怎么接进《我还想她》？","text":"先试出两首歌最顺的连接处。第一遍留一拍让观众接唱，第二遍示范你的接法。12 月 1 日和 2 日已有作品同时标注两首歌，本轮未核实原帖转接位置或完整互动。"},"topic_leads":[{"label":"同话题的架子鼓练习作品","url":"https://www.douyin.com/video/7715659015564973170"},{"label":"星期六是蓝色的怎么说呢 · 挑战榜第 3（20:05 快照）","url":"https://xingyuan.beer/song/%E6%98%9F%E6%9C%9F%E5%85%AD%E6%98%AF%E8%93%9D%E8%89%B2%E7%9A%84%E6%80%8E%E4%B9%88%E8%AF%B4%E5%91%A2"},{"label":"一个人孤独的自由 · 挑战榜第 2（20:05 快照）","url":"https://xingyuan.beer/song/%E4%B8%80%E4%B8%AA%E4%BA%BA%E5%AD%A4%E7%8B%AC%E7%9A%84%E8%87%AA%E7%94%B1"},{"label":"连天都不忍再反对 · 挑战榜第 34（20:05 快照），原帖待核","url":"https://www.douyin.com/video/7714675572358725002"}],"pitch_leads":[{"label":"12 月 1 日 00:23　两首歌同时打标签的合拍","url":"https://www.douyin.com/video/7714001055075876298"},{"label":"12 月 2 日 20:01　另一条双曲标签作品","url":"https://www.douyin.com/video/7714675572358725002"}]}],"theme":{"preset":"paper","density":"comfortable","layout":"columns","font":"ink"}}</script>
+<script>
+(() => {
+  'use strict';
+
+  const byId = (id) => document.getElementById(id);
+  const payload = JSON.parse(byId('workbench-data').textContent);
+  const reports = payload.reports.slice().sort((left, right) => right.date.localeCompare(left.date));
+  const ids = ['music', 'topics', 'video','accounts'];
+  const categories = {multi: '多榜热门', rising: '飙升与新进', bgm: '配乐 BGM'};
+  const themeFields = ['preset', 'density', 'layout', 'font', 'accent'];
+  const themeChoices = {preset: ['xiaowu', 'paper'], density: ['comfortable', 'compact'], layout: ['columns', 'stacked'], font: ['ink', 'system']};
+  const presetAccent = {xiaowu: '#ffca2b', paper: '#99472f'};
+  const tabs = ids.map((id) => byId('tab-' + id));
+  const dateChoice = byId('date-choice');
+  const older = byId('older');
+  const newer = byId('newer');
+  let activeDay;
+  let activePane;
+
+  function el(tag, className, contents) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (contents !== undefined && contents !== null) node.textContent = contents;
+    return node;
+  }
+
+  function link(url, name, className) {
+    try {
+      const destination = new URL(url);
+      if (!['http:', 'https:'].includes(destination.protocol) || destination.username || destination.password) {
+        return el('span', '', name);
+      }
+      const item = el('a', className, name);
+      item.href = destination.href;
+      item.target = '_blank';
+      item.rel = 'noopener noreferrer';
+      return item;
+    } catch {
+      return el('span', '', name);
+    }
+  }
+
+  function showDateTime(value, prefix = '') {
+    if (!value) return '';
+    const rendered = String(value).replace('T', ' ').replace(/(?:Z|[+-]\d{2}:\d{2})$/, '');
+    return prefix + rendered.replace(/(\d{2}:\d{2}):\d{2}(?:\.\d+)?$/, '$1');
+  }
+
+  function displayCount(value) {
+    return typeof value === 'number' ? value.toLocaleString('zh-CN') : String(value ?? '');
+  }
+
+  function header(title, report, count) {
+    const heading = el('header', 'section-head');
+    heading.append(el('h2', '', title), el('p', 'meta', count + (report.updated_at ? ' · ' + showDateTime(report.updated_at, '更新 ') : '')));
+    return heading;
+  }
+
+  function addNote(target, text) {
+    if (text) target.append(el('p', 'note', text));
+  }
+
+  function songCard(item) {
+    const row = el('li');
+    const identity = el('div');
+    identity.append(el('h4', '', item.title), el('p', 'meta', item.artist));
+    const top = el('header', 'row-title');
+    top.append(identity);
+    const played = item.playback === 'verified' || item.playback === 'earlier';
+    if (item.url) {
+      top.append(link(item.url, item.action || (played ? '试听' : '曲目页'), 'song-action' + (played ? ' heard' : '')));
+    }
+    row.append(top);
+    if (item.ranks?.length) {
+      const evidence = el('p', 'ranks');
+      item.ranks.forEach(({label, rank, url}, index) => {
+        if (index) evidence.append(' · ');
+        evidence.append(link(url, label + (rank ? ' #' + rank : '')));
+      });
+      row.append(evidence);
+    }
+    if (item.summary) row.append(el('p', 'song-detail', item.summary));
+    const tested = {verified: '本轮实播', earlier: '此前实播', unchecked: '未实播'};
+    row.append(el('p', 'playback' + (played ? ' heard' : ''), tested[item.playback] || tested.unchecked));
+    return row;
+  }
+
+  function group(key, title, items) {
+    const surface = el('section', 'card');
+    surface.id = 'category-' + key;
+    const heading = el('header', 'group-head');
+    heading.append(el('h3', '', title), el('span', 'meta', items.length + ' 首'));
+    surface.append(heading);
+    if (items.length) {
+      const list = el('ul', 'ranked');
+      list.append(...items.map(songCard));
+      surface.append(list);
+    } else {
+      surface.append(el('p', 'empty', '本期暂无符合条件的曲目。'));
+    }
+    return surface;
+  }
+
+  function chartDrawer(charts) {
+    const details = el('details', 'chart-box card');
+    const summary = el('summary', '', '展开全部榜单');
+    const total = charts.reduce((count, chart) => count + chart.tracks.length, 0);
+    summary.append(el('span', 'meta', total + ' 条排名'));
+    const content = el('div', 'chart-content');
+    const toolbar = el('div', 'range-controls');
+    const select = el('select', 'control');
+    select.setAttribute('aria-label', '选择榜单');
+    charts.forEach((chart, index) => {
+      const option = el('option', '', chart.name);
+      option.value = String(index);
+      select.append(option);
+    });
+    const search = el('input', 'control');
+    search.type = 'search';
+    search.placeholder = '搜歌名或歌手';
+    search.setAttribute('aria-label', '搜索当前榜单');
+    const caption = el('p', 'meta chart-caption');
+    const list = el('ol', 'chart-tracks');
+    const result = el('p', 'meta');
+    result.setAttribute('role', 'status');
+    toolbar.append(select, search);
+    content.append(toolbar, caption, list, result);
+    details.append(summary, content);
+
+    function draw() {
+      const chart = charts[Number(select.value)];
+      const key = search.value.trim().toLocaleLowerCase();
+      caption.replaceChildren();
+      const release = showDateTime(chart.released_at, '榜期 ');
+      const collected = showDateTime(chart.captured_at, '采集 ');
+      caption.append([release, collected].filter(Boolean).join(' · '));
+      if (chart.url) caption.append(' ', link(chart.url, '榜单来源', 'ext'));
+      const matching = chart.tracks.filter((row) => !key || [row.title, ...row.artists].join(' ').toLocaleLowerCase().includes(key));
+      list.replaceChildren(...matching.map((row) => {
+        const rank = el('li');
+        const track = el('span', '', row.title);
+        if (row.artists.length) track.append(el('small', 'meta', ' · ' + row.artists.join('、')));
+        rank.append(el('span', 'chart-rank', row.rank), track);
+        return rank;
+      }));
+      list.setAttribute('aria-label', chart.name);
+      result.textContent = key ? '找到 ' + matching.length + ' 条，共 ' + chart.tracks.length + ' 条' : '共 ' + chart.tracks.length + ' 条';
+    }
+    select.addEventListener('change', draw);
+    search.addEventListener('input', draw);
+    draw();
+    return details;
+  }
+
+  function drawMusic(report) {
+    const {music} = report;
+    const groups = Object.entries(categories);
+    const total = groups.reduce((sum, [key]) => sum + (music.groups[key] || []).length, 0);
+    const title = header('热门音乐', report, total + ' 首精选 · ' + music.charts.length + ' 张榜');
+    const mobile = el('nav', 'mobile-groups');
+    mobile.setAttribute('aria-label', '音乐精选分类');
+    const grid = el('div', 'music-grid');
+    for (const [key, label] of groups) {
+      const jump = el('a', '', label);
+      jump.href = '#category-' + key;
+      jump.addEventListener('click', (event) => {
+        event.preventDefault();
+        byId('category-' + key).scrollIntoView();
+      });
+      mobile.append(jump);
+      grid.append(group(key, label, music.groups[key] || []));
+    }
+    const panel = byId('music');
+    panel.replaceChildren(title);
+    const reminder = el('section', 'pitch');
+    reminder.append(el('small', '', '每日 20:40 · 北京时间'), el('h3', '', '抖音双榜提醒'));
+    if (report.douyin_brief?.length) {
+      for (const row of report.douyin_brief) {
+        const line = el('p');
+        line.append(link(row.url, row.name, 'ext'), ' · ' + row.status);
+        reminder.append(line);
+        addNote(reminder, [showDateTime(row.released_at, '榜期 '), showDateTime(row.captured_at, '采集 ')].filter(Boolean).join(' · '));
+      }
+    } else {
+      if (report.douyin_status) addNote(reminder, report.douyin_status);
+      else addNote(reminder, '这份归档未记录双榜变动简报。');
+      for (const chart of music.charts.filter(c => ['抖音热歌榜','抖音音乐飙升榜'].includes(c.name))) {
+        const line = el('p');
+        line.append(link(chart.url, chart.name, 'ext'), ' · ' + [showDateTime(chart.released_at, '榜期 '), showDateTime(chart.captured_at, '采集 ')].filter(Boolean).join(' · '));
+        reminder.append(line);
+      }
+    }
+    const rules = el('details');
+    rules.append(el('summary', '', '查看提醒原则'), el('p', 'meta', '按同一张榜比较，有可比榜期才报新进或明显涨跌，列出歌名、歌手、版本、前后名次、两期时间与来源。同源镜像计一次。重复采样只记核对状态；缺数标明缺哪张榜、是否沿用以及原采集时间。'));
+    reminder.append(rules);
+    panel.append(reminder);
+    if(report.pitch){const c=el('article','pitch');c.append(el('small','','本期试拍选题'),el('h3','',report.pitch.title),el('p','',report.pitch.text));for(const l of report.pitch_leads || report.leads || []){const p=el('p');p.append(link(l.url,l.label));c.append(p)}panel.append(c);}
+    panel.append(mobile,grid);
+    if (music.charts.length) panel.append(chartDrawer(music.charts));
+    addNote(panel, music.note);
+    return total;
+  }
+
+  function appendLeads(panel, entries, title) {
+    if (!entries?.length) return;
+    const box = el('details', 'card sources');
+    box.append(el('summary', '', title + ' · ' + entries.length + ' 条'));
+    const list = el('ul', 'source-links');
+    for (const entry of entries) {
+      const row = el('li');
+      row.append(link(entry.url, entry.label));
+      list.append(row);
+    }
+    const body = el('div', 'source-body');
+    body.append(list);
+    box.append(body);
+    panel.append(box);
+  }
+
+  function workKey(url) {
+    try {
+      const u = new URL(url);
+      return u.hostname.toLowerCase().replace(/^(?:www|m)\./,'') + u.pathname.replace(/\/+$/,'');
+    } catch { return url; }
+  }
+
+  function drawQuestions(panel, report) {
+    const section = el('section','card audience');
+    section.append(el('div','section-sub','听众来信 · 近 7 日核对'), el('h3','','观众反复在问什么'));
+    const questions = (report.audience_questions || []).map(q => ({
+      question:q.question, sources:[...new Map((q.sources || []).map(s => [workKey(s.url),s])).values()]
+    })).filter(q => q.sources.length).sort((a,b) => b.sources.length-a.sources.length);
+    if (report.audience_note) addNote(section,report.audience_note);
+    else if (!questions.length) addNote(section,'这份日报没有已核对的观众留言记录。');
+    if (!questions.some(q => q.sources.length >= 2)) {
+      section.append(el('p','meta','至少两条不同作品出现同类提问，才列为重复提问。'));
+    }
+    for (const q of questions) {
+      const article = el('article');
+      article.append(el('h4','question-title',q.question));
+      const evidence = el('details');
+      evidence.append(el('summary','',q.sources.length >= 2 ? q.sources.length + ' 条作品中出现 · 查看原帖' : '单条线索 · 查看原帖'));
+      const list = el('ol','evidence-list');
+      for (const s of q.sources) {
+        const li = el('li');
+        li.append(link(s.url,'作品原帖','ext'), '　'+s.observation, el('small','',showDateTime(s.checked_at,'核对 ')));
+        list.append(li);
+      }
+      evidence.append(list); article.append(evidence); section.append(article);
+    }
+    panel.append(section);
+  }
+
+  function comparisonData(report, previous, history) {
+    const groups = [[],[],[]];
+    const norm = v => String(v || '').normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+    const songId = t => JSON.stringify([norm(t.title),t.artists.map(norm).sort()]);
+    const trackMap = c => new Map(c.tracks.map(t => [songId(t), t]));
+    function range(c) {
+      const ranks = new Set(c.tracks.map(t => t.rank));
+      let n = 0; while (ranks.has(n+1)) n++;
+      return n;
+    }
+    const times = (a,b) => showDateTime(a)+' → '+showDateTime(b);
+    let pairs=0, snapshots=0, videoPairs=0;
+    const chartKey = c => workKey(c.url)+'|'+norm(c.name);
+    const oldCharts = new Map(previous.music.charts.map(c => [chartKey(c),c]));
+    for (const c of report.music.charts) {
+      const old=oldCharts.get(chartKey(c));
+      if (!old || !old.released_at || !c.released_at || !old.captured_at || !c.captured_at) continue;
+      snapshots++;
+      const timeOf = x => Date.parse(x.length === 10 ? x+'T00:00:00+08:00' : x);
+      const dayPrecision = [old.released_at,c.released_at].some(x=>x.length === 10);
+      if (dayPrecision && c.released_at.slice(0,10) === old.released_at.slice(0,10)) continue;
+      if (!(timeOf(c.released_at)>timeOf(old.released_at)) || !(Date.parse(c.captured_at)>Date.parse(old.captured_at))) continue;
+      pairs++;
+      const before = trackMap(old), n = Math.min(range(old),range(c));
+      for (const t of c.tracks) {
+        const p = before.get(songId(t));
+        if ((!p && t.rank>n) || (p && p.rank===t.rank)) continue;
+        const label = p ? '#'+p.rank+' → #'+t.rank : '进入本次可比前 '+n+' 名 · #'+t.rank;
+        groups[0].push({title:t.title+' · '+t.artists.join('、')+'　'+label,url:c.url,
+          detail:c.name+' · 榜期 '+times(old.released_at,c.released_at)+' · 采集 '+times(old.captured_at,c.captured_at)});
+      }
+    }
+    const olderTopics=history.flatMap(r=>r.topics.items);
+    const topicIds=new Set(olderTopics.map(t=>workKey(t.url))), topicNames=new Set(olderTopics.map(t=>norm(t.title)));
+    for (const t of report.topics.items) {
+      if(topicIds.has(workKey(t.url)) || topicNames.has(norm(t.title))) continue;
+      groups[1].push({title:t.title+' · 首次收录',url:t.url,
+        detail:'上次归档 '+showDateTime(previous.updated_at || previous.date)+' · 本次原帖核对 '+showDateTime(t.checked_at)});
+      topicIds.add(workKey(t.url));topicNames.add(norm(t.title));
+    }
+    const exact = v => (typeof v==='number' && Number.isSafeInteger(v)) ? v :
+      (typeof v==='string' && /^\d+(?:,\d{3})*$/.test(v) && Number.isSafeInteger(Number(v.replaceAll(',','')))) ? Number(v.replaceAll(',','')) : null;
+    const byPost = new Map(previous.videos.items.map(v=>[workKey(v.url),v]));
+    for (const v of report.videos.items) {
+      const p = byPost.get(workKey(v.url));
+      if (!p || !(Date.parse(v.checked_at)>Date.parse(p.checked_at))) continue;
+      const metrics=[]; let canCompare=false;
+      for (const [key,title] of [['likes','赞'],['comments','评'],['saves','藏'],['shares','转']]) {
+        const a=exact(p[key]),b=exact(v[key]); if (a===null || b===null) continue;
+        canCompare=true;
+        if(a!==b) metrics.push(title+' '+displayCount(a)+' → '+displayCount(b)+'（'+(b>a?'+':'')+displayCount(b-a)+'）');
+      }
+      if(canCompare)videoPairs++;
+      if(metrics.length) groups[2].push({title:v.title,url:v.url,detail:metrics.join('　')+' · 核对 '+times(p.checked_at,v.checked_at)});
+    }
+    const summaries=[
+      groups[0].length ? groups[0].length+' 条榜位变化' : pairs ? '可比曲目未见榜位变化' : snapshots ? '暂无可比较的新榜期' : '缺少同榜两期数据',
+      groups[1].length ? groups[1].length+' 个话题首次收录' : report.topics.items.length ? '本次归档未新增话题' : '本次暂无已核话题',
+      groups[2].length ? groups[2].length+' 条原帖互动有变化' : videoPairs ? '可比的互动读数未变' : '暂无两次可比的原帖读数'
+    ];
+    return {groups,summaries};
+  }
+
+  function drawChanges(report,index) {
+    const root=byId('changes');
+    const history=reports.slice(index+1);
+    const prev=report.previous_capture || history[0];
+    const heading=el('header','change-heading');
+    const title=el('h2','','和上次相比'); title.id='changes-heading';
+    heading.append(title,el('p','meta',prev ? '归档对照　'+showDateTime(prev.updated_at || prev.date)+' → '+showDateTime(report.updated_at || report.date) : '首次记录 · 尚无上一份归档'));
+    const grid=el('div','change-grid');
+    const baseline = [Object.values(report.music.groups).reduce((s,x)=>s+x.length,0)+' 首精选', report.topics.items.length+' 条已核话题',report.videos.items.filter(hasFourMetrics).length+' 条已核视频'];
+    const result=prev ? comparisonData(report,prev,report.previous_capture ? [prev,...history] : history) : {groups:[[],[],[]],summaries:baseline};
+    ['音乐','话题','视频'].forEach((name,i)=>{
+      const col=el('article','change-col'), heading=el('h3');
+      heading.append(el('b','serial','0'+(i+1)),name);
+      col.append(heading,el('p','',result.summaries[i]));
+      if (result.groups[i].length) {
+        const details=el('details'); details.append(el('summary','','展开记录与来源'));
+        const list=el('ul','evidence-list');
+        for (const row of result.groups[i]) {
+          const li=el('li'); li.append(link(row.url,row.title,'ext'),el('small','',row.detail));list.append(li);
+        }
+        details.append(list);col.append(details);
+      }
+      grid.append(col);
+    });
+    root.replaceChildren(heading,grid);root.hidden=false;
+  }
+
+  function drawTopics(report) {
+    const {topics} = report;
+    const panel = byId('topics');
+    panel.replaceChildren(header('热门话题和热梗', report, topics.items.length + ' 条'));
+    if (topics.items.length) {
+      const list = el('ul', 'topic-list card');
+      for (const item of topics.items) {
+        const title = el('h3', 'topic-name');
+        title.append(link(item.url, item.title, 'ext'));
+        const intro = el('div');
+        intro.append(title, el('p', 'meta reason', item.reason));
+        const stats = el('div', 'topic-aside');
+        if (item.likes !== null && item.likes !== undefined && item.likes !== '') {
+          const count = el('p', 'topic-count', displayCount(item.likes));
+          count.append(el('small', '', ' 赞'));
+          stats.append(count);
+        }
+        const timing = [item.extra, showDateTime(item.published_at, '发布 '), showDateTime(item.checked_at, '核对 ')].filter(Boolean);
+        stats.append(el('p', 'meta', timing.join(' · ')));
+        const row = el('li');
+        row.append(intro, stats);
+        list.append(row);
+      }
+      panel.append(list);
+      addNote(panel, topics.note);
+    } else {
+      panel.append(el('p', 'card empty', topics.note || '本期暂无已核话题。'));
+    }
+    drawQuestions(panel, report);
+    appendLeads(panel, report.topic_leads, '榜单与话题线索');
+    return topics.items.length;
+  }
+
+  function hasFourMetrics(item) {
+    return ['likes', 'comments', 'saves', 'shares'].every((key) => item[key] !== undefined && item[key] !== null && item[key] !== '');
+  }
+
+  function drawVideos(report) {
+    const {videos} = report;
+    const entries = videos.items.filter(hasFourMetrics);
+    const panel = byId('video');
+    panel.replaceChildren(header('热门视频', report, entries.length + ' 条 · 赞评藏转齐全'));
+    if (!entries.length) {
+      panel.append(el('p', 'card empty', videos.note || '本期暂无四项互动齐全且符合条件的作品。'));
+      appendLeads(panel, report.leads, '待核视频线索');
+      return 0;
+    }
+    if (videos.note) panel.append(el('p', 'card empty', videos.note));
+    const list = el('ul', 'video-list card');
+    if (videos.note) list.style.marginTop = '9px';
+    for (const item of entries) {
+      const row = el('li');
+      const intro = el('div');
+      const title = el('h3', 'video-name');
+      title.append(link(item.url, item.title, 'ext'));
+      const meta = [item.author, showDateTime(item.published_at, '发布 '), showDateTime(item.checked_at, '核对 ')].filter(Boolean).join(' · ');
+      const status = el('p', 'meta video-status', item.status === 'new' ? '新入选' : '原帖复核');
+      status.dataset.kind = item.status;
+      intro.append(status, title, el('p', 'meta reason', meta));
+      const numbers = el('div');
+      const stats = el('dl', 'stats');
+      for (const [key, label] of [['likes', '点赞'], ['comments', '评论'], ['saves', '收藏'], ['shares', '分享']]) {
+        const stat = el('div');
+        stat.append(el('dt', '', label), el('dd', '', displayCount(item[key])));
+        stats.append(stat);
+      }
+      numbers.append(stats, el('p', 'meta reason', item.reason));
+      row.append(intro, numbers);
+      list.append(row);
+    }
+    panel.append(list);
+    appendLeads(panel, report.leads, '待核视频线索');
+    return entries.length;
+  }
+
+  function saveJson(fileName, value) {
+    const data = new Blob([JSON.stringify(value, null, 2) + '\n'], {type: 'application/json'});
+    const url = URL.createObjectURL(data);
+    const download = el('a', '', '');
+    download.href = url;
+    download.download = fileName;
+    document.body.append(download);
+    download.click();
+    download.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function drawSources(report) {
+    const sources = byId('sources');
+    const body = sources.querySelector('.source-body');
+    body.replaceChildren();
+    for (const note of report.notes || []) addNote(body, note);
+    if (report.sources?.length) {
+      const list = el('ul', 'source-links');
+      for (const entry of report.sources) {
+        const row = el('li');
+        row.append(link(entry.url, entry.label));
+        list.append(row);
+      }
+      body.append(list);
+    }
+    const button = el('button', 'control', '导出这一天的数据');
+    button.type = 'button';
+    button.addEventListener('click', () => saveJson(report.date + '.json', report));
+    const controls = el('p', 'note');
+    controls.append(button);
+    body.append(controls);
+    sources.hidden = false;
+  }
+
+  function writeRoute() {
+    const route = new URLSearchParams({date: reports[activeDay].date, panel: activePane});
+    location.hash = route.toString();
+  }
+
+  function personalReview(wk, weeks) {
+    const area=el('section','weekly-review');area.append(el('h3','','本周视频复盘'));
+    const weekRow=wk?.accounts?.yezi, posts=weekRow?.posts || [];
+    const isVideo=p=>p.url.includes('/video/');
+    const numeric=x=>Number.isSafeInteger(x)&&x>=0;
+    const sample=(p,r)=>({...p, age:(Date.parse(p.checked_at || r.checked_at)-Date.parse(p.published_at))/86400000});
+    const videos=posts.filter(isVideo).map(p=>sample(p,weekRow));
+    const older=weeks.filter(w=>wk && w.start<wk.start && Date.parse(wk.start)-Date.parse(w.start)<=28*86400000)
+      .flatMap(w=>{const r=w.accounts?.yezi;return (r?.posts || []).filter(isVideo).map(p=>sample(p,r));});
+    const median=a=>{const v=a.slice().sort((x,y)=>x-y),m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2;};
+    const rate=p=>numeric(p.likes)&&numeric(p.comments)&&p.views>0?(p.likes+p.comments)/p.views:null;
+    const high=[],low=[];let compared=0,qualityCompared=0;
+    for(const p of videos){
+      if(!numeric(p.views)||!(p.age>=0)) continue;
+      const peers=[...videos,...older].filter(v=>v.url!==p.url && numeric(v.views) && v.age>=0 && Math.abs(v.age-p.age)<=2);
+      if(peers.length<2) continue;compared++;
+      const typical=median(peers.map(v=>v.views)), qPeers=peers.filter(v=>rate(v)!==null);
+      if(p.views<typical) low.push({p,why:'播放 '+displayCount(p.views)+'，低于 '+peers.length+' 条可比视频的中位数 '+displayCount(typical)+'。'});
+      if(rate(p)!==null && qPeers.length>=2){
+        qualityCompared++;
+        const base=median(qPeers.map(rate));
+        if(p.views>=typical && rate(p)>base)high.push({p,why:'播放 '+displayCount(p.views)+'（可比中位数 '+displayCount(typical)+'），每百次播放产生 '+(100*rate(p)).toFixed(2)+' 次赞评（可比中位数 '+(100*base).toFixed(2)+'）。'});
+      }
+    }
+    const groups=el('div','review-columns');
+    const whyEmpty=!videos.length?'本周没有已核实的视频可供判断。':videos.every(p=>!numeric(p.views))?'缺少视频播放量，暂不能判断。':'可比视频或指标不足，暂不能判断。';
+    for(const [title,items,can,advice] of [
+      ['优质视频',high,qualityCompared,'复拍时可以保留同类曲目或表现形式，比较下一条的赞评表现。'],
+      ['流量较低的视频',low,compared,'下次可以只调整开头的演唱片段，在发布后相同天数复查播放量。']]){
+      const col=el('section','review-group');col.append(el('h4','',title));
+      if(items.length){
+        const list=el('ul','evidence-list');for(const {p,why} of items){const li=el('li');li.append(link(p.url,p.title,'ext'),el('small','',why));list.append(li);}col.append(list,el('p','meta',advice));
+      }else col.append(el('p','',can?'已能比较的视频中，没有符合条件的作品。':whyEmpty));
+      groups.append(col);
+    }
+    area.append(groups);
+    const rules=el('details');rules.append(el('summary','','比较依据'),el('p','meta','只比较自己的视频。参照本周及此前四周内、核对时上线时长相差不超过两天的其他视频，至少要有两条可比作品。优质候选的播放达到可比中位数，且每百次播放的赞评次数高于可比中位数；流量较低指播放低于可比中位数。图文只列入作品明细。'));
+    area.append(rules);
+    return area;
+  }
+
+  function drawAccounts() {
+    const panel=byId('accounts');
+    const payload=JSON.parse(byId('account-weeks').textContent);
+    panel.replaceChildren();
+    const head=el('header','section-head'); head.append(el('h2','','账号周报'));
+    const picker=el('select','control');picker.setAttribute('aria-label','选择统计周');
+    for (const w of payload.weeks || []) { const opt=el('option','',w.start+' 至 '+w.end);opt.value=w.start;picker.append(opt); }
+    if(picker.length)head.append(picker);
+    panel.append(head,el('p','meta','每周一 08:40 更新上周一至周日（北京时间）。按发布日期统计作品，播放、点赞和评论均为核对时的累计读数。'));
+    const grid=el('div','weekly-grid');panel.append(grid);
+    function render(){
+      grid.replaceChildren();
+      const wk=payload.weeks?.find(w=>w.start===picker.value);
+      for(const key of ['yezi']){
+        const a=payload.accounts?.[key];if(!a)continue;
+        const row=wk?.accounts[key], posts=row?.posts || [], full=row?.coverage==='complete',some=row?.coverage==='partial', known=full||some;
+        const card=el('section','card weekly-card');card.append(el('small','section-sub','叶子 · 个人账号'),el('h3','',a.name));
+        const identity=el('p','meta');if(a.handle)identity.append('抖音号 '+a.handle+'　');
+        if(a.profile)identity.append(link(a.profile,'抖音主页','ext'));
+        else if(a.handle)identity.append(link('https://www.douyin.com/search/'+encodeURIComponent(a.handle)+'?type=user','按抖音号查找','ext'));
+        else identity.append('主页待确认');card.append(identity);
+        if(key==='yezi')card.append(byId('yezi-douyin-card').content.cloneNode(true));
+        const count=posts.length,days=new Set(posts.map(p=>p.published_at.slice(0,10))).size;
+        const stats=el('dl','week-stats');
+        const stat=(label,value)=>{const wrapper=el('div');wrapper.append(el('dt','meta',label),el('dd','',value));stats.append(wrapper)};
+        const freq=(n,unit)=>known ? (some?'至少 ':'')+n+unit : '未核实';
+        stat('发布作品',freq(count,' 条'));stat('更新天数',freq(days,' 天'));
+        for(const [field,label] of [['views','作品播放'],['likes','作品获赞'],['comments','作品评论']]){
+          const vals=posts.filter(p=>Number.isSafeInteger(p[field]));
+          const total=vals.reduce((n,p)=>n+p[field],0);
+          stat(label,full && vals.length===count ? displayCount(total) : vals.length ? '已知 '+displayCount(total) : '未取得');
+          if(known && vals.length<count)stats.lastChild.append(el('small','meta','有读数 '+vals.length+' / '+count+' 条'));
+        }
+        card.append(stats);
+        if(row){
+          addNote(card,row.note);addNote(card,showDateTime(row.checked_at,'核对 '));
+          if(row.last_attempt)addNote(card,'最近一次尝试 '+row.last_attempt);
+        }
+        card.append(personalReview(wk,payload.weeks || []));
+        if(count){
+          const details=el('details');details.open=true;details.append(el('summary','','逐条数据 · '+count+' 条作品'));
+          const list=el('ol','evidence-list');
+          for(const p of posts){const li=el('li');li.append(link(p.url,p.title,'ext'),el('small','',(p.url.includes('/note/')?'图文':'视频')+' · '+showDateTime(p.published_at)+' · 播放 '+(p.views==null?'未取得':displayCount(p.views))+' · 点赞 '+(p.likes==null?'未取得':displayCount(p.likes))+' · 评论 '+(p.comments==null?'未取得':displayCount(p.comments))));list.append(li);}
+          details.append(list);card.append(details);
+        }
+        grid.append(card);
+      }
+    }
+    picker.addEventListener('change',render);render();
+  }
+
+  function showPane(value, animate = true) {
+    activePane = value;
+    const weekly=value==='accounts';
+    document.documentElement.classList.toggle('show-weekly',weekly);
+    if(weekly) drawAccounts();
+    ids.forEach((id, index) => {
+      const active = value === id;
+      const panel = byId(id);
+      tabs[index].setAttribute('aria-selected', String(active));
+      tabs[index].tabIndex = active ? 0 : -1;
+      panel.hidden = !active;
+      panel.classList.remove('appear');
+      if (active && animate) {
+        requestAnimationFrame(() => { if (activePane === id) panel.classList.add('appear'); });
+      }
+    });
+  }
+
+  function showDay(index) {
+    if (index === activeDay) return;
+    activeDay = index;
+    const report = reports[index];
+    dateChoice.value = report.date;
+    byId('weekly-shortcut').hash = new URLSearchParams({date: report.date, panel: 'accounts'}).toString();
+    older.disabled = index + 1 >= reports.length;
+    newer.disabled = index === 0;
+    const counts = [drawMusic(report), drawTopics(report), drawVideos(report)];
+    const units = [' 首', ' 条', ' 条'];
+    counts.forEach((count, i) => { tabs[i].querySelector('small').textContent = count + units[i]; });
+    drawChanges(report, index);
+    drawSources(report);
+  }
+
+  function dateChanged(index) {
+    if (index < 0 || index >= reports.length) return;
+    showDay(index);
+    writeRoute();
+    window.scrollTo(0, 0);
+  }
+
+  function readRoute() {
+    const route = new URLSearchParams(location.hash.slice(1));
+    const dated = reports.findIndex((report) => report.date === route.get('date'));
+    const requested = route.get('panel');
+    const pane = ids.includes(requested) ? requested : 'music';
+    showDay(dated >= 0 ? dated : 0);
+    if (activePane !== pane) showPane(pane, false);
+  }
+
+  function tidyTheme(value) {
+    const result = {};
+    for (const [key, choices] of Object.entries(themeChoices)) {
+      result[key] = choices.includes(value?.[key]) ? value[key] : choices[0];
+    }
+    if (/^#[\da-f]{6}$/i.test(value?.accent || '')) result.accent = value.accent.toLowerCase();
+    return result;
+  }
+
+  const defaultTheme = tidyTheme(payload.theme);
+  const storageKey = 'music-workbench:' + location.pathname + ':' + JSON.stringify(defaultTheme);
+  let selectedTheme = defaultTheme;
+
+  function hexLuminance(hex) {
+    const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
+    const [r, g, b] = channels.map((value) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+  }
+
+  function applyTheme(setting) {
+    selectedTheme = tidyTheme(setting);
+    const accent = selectedTheme.accent || presetAccent[selectedTheme.preset];
+    const level = hexLuminance(accent);
+    const root = document.documentElement;
+    Object.keys(themeChoices).forEach((key) => { root.dataset[key] = selectedTheme[key]; });
+    root.style.setProperty('--accent', accent);
+    root.style.setProperty('--accent-ink', level > .179 ? '#140f07' : '#fffaf0');
+    const contrast = selectedTheme.preset === 'paper' ? 1 / (level + .05) : (level + .05) / .065;
+    root.style.setProperty('--accent-text', contrast < 4.5 ? 'var(--ink)' : accent);
+    themeFields.forEach((key) => { byId('theme-' + key).value = key === 'accent' ? accent : selectedTheme[key]; });
+  }
+
+  function rememberTheme() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(selectedTheme));
+      byId('theme-feedback').textContent = '已保存到当前浏览器。导出可带走。';
+    } catch {
+      byId('theme-feedback').textContent = '外观已预览，可导出带走。';
+    }
+  }
+
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) selectedTheme = JSON.parse(saved);
+  } catch {}
+  applyTheme(selectedTheme);
+  for (const key of themeFields) {
+    byId('theme-' + key).addEventListener('change', (event) => {
+      const next = {...selectedTheme, [key]: event.target.value};
+      if (key === 'preset') delete next.accent;
+      applyTheme(next);
+      rememberTheme();
+    });
+  }
+  byId('theme-reset').addEventListener('click', () => {
+    applyTheme(defaultTheme);
+    rememberTheme();
+  });
+  byId('theme-export').addEventListener('click', () => saveJson('工作台风格.json', selectedTheme));
+
+  if (!reports.length) {
+    byId('archive-empty').hidden = false;
+    byId('navigation').hidden = true;
+    byId('music').hidden = true;
+    dateChoice.disabled = older.disabled = newer.disabled = true;
+    return;
+  }
+
+  for (const report of reports) {
+    const option = el('option', '', report.date);
+    option.value = report.date;
+    dateChoice.append(option);
+  }
+  dateChoice.addEventListener('change', () => dateChanged(dateChoice.selectedIndex));
+  older.addEventListener('click', () => dateChanged(activeDay + 1));
+  newer.addEventListener('click', () => dateChanged(activeDay - 1));
+  tabs.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      if (activePane === ids[index]) return;
+      showPane(ids[index]);
+      writeRoute();
+      window.scrollTo(0, 0);
+    });
+    button.addEventListener('keydown', (event) => {
+      const destinations = {ArrowLeft: (index + ids.length-1) % ids.length, ArrowRight: (index + 1) % ids.length, Home: 0, End: ids.length-1};
+      if (!Object.hasOwn(destinations, event.key)) return;
+      event.preventDefault();
+      const selected = tabs[destinations[event.key]];
+      selected.click();
+      selected.focus({preventScroll: true});
+    });
+  });
+  window.addEventListener('hashchange', readRoute);
+  readRoute();
+})();
+</script>
+</body>
+</html>
